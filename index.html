@@ -1,0 +1,2666 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scorecard &amp; Klasemen Operator — CK-DBA</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --bg-sidebar: #11161d;
+      --surface: #161b22;
+      --surface-elev: #1c222b;
+      --surface-hover: #222a35;
+      --border: #2a3340;
+      --border-strong: #3a4658;
+      --text: #e6edf3;
+      --text-muted: #8b949e;
+      --text-dim: #6e7681;
+
+      --accent: #2ea043;
+      --accent-bright: #3fb950;
+      --accent-soft: rgba(46, 160, 67, 0.14);
+
+      --blue: #388bfd;
+      --blue-soft: rgba(56, 139, 253, 0.14);
+
+      --warn: #d29922;
+      --warn-bright: #e3b341;
+      --warn-soft: rgba(210, 153, 34, 0.14);
+
+      --crit: #f85149;
+      --crit-soft: rgba(248, 81, 73, 0.15);
+
+      --gold: #f0c05a;
+      --radius: 6px;
+      --radius-lg: 8px;
+      --sidebar-w: 224px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 13px;
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+
+    /* LOGIN / ROLE GATE SCREEN */
+    .login-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at top, #182332 0%, #0d1117 65%);
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 22px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+    }
+
+    .login-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .club-crest {
+      width: 38px;
+      height: 38px;
+      border-radius: 7px;
+      background: #173621;
+      border: 1.5px solid var(--accent-bright);
+      color: var(--accent-bright);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 12px;
+      letter-spacing: 0.05em;
+      flex-shrink: 0;
+    }
+
+    .role-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    .role-tab {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .role-tab.active {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
+
+    /* APP SHELL */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      width: var(--sidebar-w);
+      flex-shrink: 0;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+
+    .club-brand {
+      padding: 15px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .club-title { font-size: 13px; font-weight: 800; line-height: 1.2; }
+    .club-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    .nav-group {
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .nav-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      padding: 6px 10px 4px;
+    }
+
+    .nav-btn {
+      appearance: none;
+      width: 100%;
+      background: transparent;
+      border: 1px solid transparent;
+      border-left: 3px solid transparent;
+      color: var(--text-muted);
+      text-align: left;
+      padding: 9px 10px;
+      border-radius: 4px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .nav-btn:hover { background: var(--surface-elev); color: var(--text); }
+    .nav-btn.active {
+      background: var(--surface-elev);
+      color: var(--text);
+      border-left-color: var(--accent-bright);
+    }
+
+    .nav-pill {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 10px;
+      background: #222b36;
+      color: var(--text-muted);
+    }
+
+    .nav-btn.active .nav-pill {
+      background: var(--accent-soft);
+      color: var(--accent-bright);
+    }
+
+    .sidebar-foot {
+      padding: 12px 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .role-badge-foot {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-bright); flex-shrink: 0; }
+    .dot.sim { background: var(--warn-bright); }
+
+    /* MAIN */
+    .main-area {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 11px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 25;
+    }
+
+    .topbar-title-wrap h1 { margin: 0; font-size: 15px; font-weight: 800; }
+    .topbar-title-wrap p { margin: 1px 0 0; font-size: 11px; color: var(--text-muted); }
+
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .view-switch {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .view-switch button {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .view-switch button.active {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
+
+    .topbar-controls select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 5px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      min-height: 30px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-elev);
+      color: var(--text);
+      padding: 6px 11px;
+      border-radius: var(--radius);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 30px;
+    }
+
+    .btn:hover { background: var(--surface-hover); border-color: #4f5f76; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #26893a; border-color: #26893a; }
+    .btn-danger { background: var(--crit-soft); border-color: rgba(248, 81, 73, 0.45); color: #ff8b85; }
+    .btn-danger:hover { background: rgba(248, 81, 73, 0.28); }
+    .btn-inline {
+      border: 1px solid var(--border-strong);
+      background: var(--surface-elev);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .content {
+      padding: 15px 18px 40px;
+      max-width: 1400px;
+      width: 100%;
+    }
+
+    .banner {
+      border-radius: var(--radius);
+      padding: 9px 12px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      border: 1px solid var(--border);
+      display: none;
+    }
+    .banner.warn { background: var(--warn-soft); border-color: rgba(210, 153, 34, 0.45); color: #f3d27d; }
+    .banner.info { background: var(--blue-soft); border-color: rgba(56, 139, 253, 0.4); color: #9ac5ff; }
+
+    /* KPI GRID */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 11px 13px;
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 0; bottom: 0; width: 3px;
+      background: var(--border-strong);
+    }
+    .kpi-card.good::before { background: var(--accent-bright); }
+    .kpi-card.warn::before { background: var(--warn-bright); }
+    .kpi-card.crit::before { background: var(--crit); }
+    .kpi-card.blue::before { background: var(--blue); }
+
+    .kpi-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+    .kpi-value { font-size: 22px; font-weight: 800; margin-top: 3px; line-height: 1.15; }
+    .kpi-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    /* PANELS */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-elev);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 12.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .sub-tabs {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .sub-tab-btn {
+      appearance: none;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 9px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .sub-tab-btn.active { background: var(--surface-hover); color: var(--text); }
+
+    .toolbar {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1.6fr 1fr 1fr;
+      gap: 10px;
+      align-items: end;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 11px; font-weight: 600; color: var(--text-muted); }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12px;
+      font-family: inherit;
+      min-height: 34px;
+    }
+    .field textarea { min-height: 70px; resize: vertical; }
+
+    .zone-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--border);
+      background: #131820;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .zone-item { display: inline-flex; align-items: center; gap: 6px; }
+    .zone-swatch { width: 10px; height: 10px; border-radius: 2px; }
+    .zone-swatch.gold { background: var(--gold); }
+    .zone-swatch.good { background: var(--accent-bright); }
+    .zone-swatch.warn { background: var(--warn-bright); }
+    .zone-swatch.crit { background: var(--crit); }
+
+    /* TABLE */
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    thead th {
+      background: #131820;
+      border-bottom: 1px solid var(--border);
+      padding: 9px 10px;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+    }
+    thead th.no-sort { cursor: default; }
+    thead th.num, tbody td.num { text-align: right; }
+    thead th.center, tbody td.center { text-align: center; }
+
+    tbody td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #212936;
+      vertical-align: middle;
+      font-size: 12px;
+    }
+    tbody tr:hover { background: var(--surface-hover); }
+    tbody tr.is-me { background: rgba(56, 139, 253, 0.11); }
+
+    tr.zone-good td:first-child { box-shadow: inset 3px 0 0 var(--accent-bright); }
+    tr.zone-warn td:first-child { box-shadow: inset 3px 0 0 var(--warn-bright); }
+    tr.zone-crit td:first-child { box-shadow: inset 3px 0 0 var(--crit); }
+
+    .pos-num { font-weight: 800; font-size: 13px; width: 42px; text-align: center; }
+    .pos-top { color: var(--gold); }
+    .pos-drop { color: var(--crit); }
+
+    .operator-link {
+      background: none;
+      border: none;
+      padding: 0;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 12.5px;
+      cursor: pointer;
+      text-align: left;
+    }
+    .operator-link:hover { color: var(--accent-bright); text-decoration: underline; }
+    .operator-plain { font-weight: 700; font-size: 12.5px; color: var(--text); }
+    .op-sub { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+
+    .op-cell-flex { display: flex; align-items: center; gap: 8px; }
+    .op-mini-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #1f2836;
+      border: 1px solid var(--border-strong);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 800;
+      color: #c9d1d9;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .op-mini-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .form-dots { display: inline-flex; gap: 3px; align-items: center; }
+    .form-dot {
+      width: 14px; height: 14px; border-radius: 3px;
+      font-size: 9px; font-weight: 800;
+      display: inline-flex; align-items: center; justify-content: center;
+      color: #0d1117;
+    }
+    .form-dot.w { background: var(--accent-bright); }
+    .form-dot.d { background: var(--warn-bright); }
+    .form-dot.l { background: var(--crit); color: #fff; }
+
+    .tier-inline-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 19px;
+      height: 19px;
+      padding: 0 4px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 900;
+      margin-right: 4px;
+    }
+    .tier-inline-pill.tier-S { background: #f0c05a; color: #1b1404; }
+    .tier-inline-pill.tier-A { background: #3fb950; color: #081a0d; }
+    .tier-inline-pill.tier-B { background: #e3b341; color: #1c1503; }
+    .tier-inline-pill.tier-C { background: #f85149; color: #fff; }
+
+    .rating-box {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 44px;
+      padding: 3px 6px;
+      border-radius: 4px;
+      font-weight: 800;
+      font-size: 12.5px;
+      border: 1px solid transparent;
+    }
+    .rating-elite { background: rgba(240, 192, 90, 0.2); color: #f6d37f; border-color: rgba(240, 192, 90, 0.5); }
+    .rating-good { background: var(--accent-soft); color: var(--accent-bright); border-color: rgba(46, 160, 67, 0.4); }
+    .rating-warn { background: var(--warn-soft); color: var(--warn-bright); border-color: rgba(210, 153, 34, 0.45); }
+    .rating-crit { background: var(--crit-soft); color: #ff8b85; border-color: rgba(248, 81, 73, 0.45); }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .badge-good { background: var(--accent-soft); color: var(--accent-bright); border-color: rgba(46, 160, 67, 0.4); }
+    .badge-warn { background: var(--warn-soft); color: var(--warn-bright); border-color: rgba(210, 153, 34, 0.45); }
+    .badge-crit { background: var(--crit-soft); color: #ff8b85; border-color: rgba(248, 81, 73, 0.45); }
+    .badge-pos { background: #1e2632; color: #c9d1d9; border-color: var(--border-strong); }
+    .badge-abs { background: var(--blue-soft); color: #79b8ff; border-color: rgba(56, 139, 253, 0.45); }
+
+    .footer-bar {
+      padding: 8px 14px;
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-top: 1px solid var(--border);
+      background: #131820;
+    }
+
+    /* TWO COL & BARS */
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .section-pad { padding: 14px; }
+    .section-title {
+      margin: 0 0 10px;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 195px 1fr 40px;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 9px;
+      font-size: 12px;
+    }
+    .bar-track { height: 8px; background: #232c39; border-radius: 3px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--accent-bright); border-radius: 3px; }
+    .bar-fill.warn { background: var(--warn-bright); }
+    .bar-fill.crit { background: var(--crit); }
+    .bar-fill.blue { background: #58a6ff; }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .form-grid .full { grid-column: 1 / -1; }
+
+    .status-msg { margin-top: 10px; font-size: 12px; font-weight: 600; display: none; }
+    .status-msg.ok { color: var(--accent-bright); display: block; }
+    .status-msg.err { color: #ff8b85; display: block; }
+
+    /* EA FC CARD + 2 POWER BARS (Used both inline for My Profile & inside Modal) */
+    .eafc-layout {
+      display: grid;
+      grid-template-columns: 276px 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+      align-items: stretch;
+    }
+
+    .eafc-card {
+      position: relative;
+      border-radius: 14px;
+      padding: 14px 14px 12px;
+      background: linear-gradient(160deg, #1a2230 0%, #111720 65%, #0e131b 100%);
+      border: 2px solid var(--accent-bright);
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .eafc-card.tier-S { border-color: #f0c05a; background: linear-gradient(160deg, #2b2414 0%, #17181d 55%, #0f131a 100%); }
+    .eafc-card.tier-A { border-color: #3fb950; background: linear-gradient(160deg, #15261c 0%, #121a1e 60%, #0e131a 100%); }
+    .eafc-card.tier-B { border-color: #e3b341; background: linear-gradient(160deg, #272013 0%, #161a20 60%, #0f131a 100%); }
+    .eafc-card.tier-C { border-color: #f85149; background: linear-gradient(160deg, #2a1719 0%, #18181f 60%, #0f131a 100%); }
+
+    .eafc-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .eafc-ratings { display: flex; flex-direction: column; align-items: center; min-width: 66px; padding-top: 4px; }
+    .eafc-ovr { font-size: 36px; font-weight: 900; line-height: 0.95; letter-spacing: -0.03em; }
+    .eafc-tier-badge {
+      margin-top: 6px; padding: 2px 10px; border-radius: 4px;
+      font-size: 11px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase;
+    }
+    .eafc-tier-badge.tier-S { background: #f0c05a; color: #1b1404; }
+    .eafc-tier-badge.tier-A { background: #3fb950; color: #081a0d; }
+    .eafc-tier-badge.tier-B { background: #e3b341; color: #1c1503; }
+    .eafc-tier-badge.tier-C { background: #f85149; color: #fff; }
+
+    .eafc-pos-chip {
+      margin-top: 7px; font-size: 10px; font-weight: 800; color: var(--text);
+      padding: 2px 6px; border-radius: 3px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .eafc-rank-mini { margin-top: 5px; font-size: 11px; font-weight: 800; color: var(--text-muted); }
+
+    .eafc-photo-frame {
+      width: 162px; height: 194px; border-radius: 10px; overflow: hidden;
+      background: rgba(13, 17, 23, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; flex-shrink: 0;
+    }
+    .eafc-photo-frame:hover { filter: brightness(1.08); }
+    .eafc-photo-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .fm-avatar-fallback {
+      width: 100%; height: 100%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+
+    .eafc-name-plate {
+      margin-top: 10px; padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      text-align: center;
+    }
+    .eafc-player-name { font-size: 14.5px; font-weight: 900; letter-spacing: 0.02em; text-transform: uppercase; color: #fff; }
+    .eafc-player-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .eafc-card-actions { display: flex; flex-direction: column; align-items: center; gap: 3px; margin-top: 8px; }
+
+    .btn-upload-mini {
+      appearance: none; border: 1px solid var(--border-strong);
+      background: var(--surface-elev); color: var(--text);
+      font-size: 10.5px; font-weight: 700; padding: 4px 10px; border-radius: 4px; cursor: pointer;
+    }
+    .btn-upload-mini:hover { border-color: var(--accent-bright); color: var(--accent-bright); }
+    .photo-status-msg { font-size: 10px; min-height: 13px; color: var(--text-muted); text-align: center; }
+    .photo-status-msg.ok { color: var(--accent-bright); }
+    .photo-status-msg.err { color: #ff8b85; }
+
+    .eafc-stats-col { display: flex; flex-direction: column; gap: 11px; min-width: 0; }
+    .pillar-card {
+      background: #131820; border: 1px solid var(--border);
+      border-radius: 10px; padding: 11px 14px;
+    }
+    .pillar-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 7px; }
+    .pillar-title-wrap { display: flex; align-items: center; gap: 7px; }
+    .pillar-code {
+      font-size: 10.5px; font-weight: 900; letter-spacing: 0.06em;
+      padding: 2px 6px; border-radius: 4px;
+      background: var(--surface-elev); border: 1px solid var(--border-strong);
+    }
+    .pillar-name { font-size: 12.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; }
+    .pillar-score-wrap { display: flex; align-items: center; gap: 6px; }
+    .pillar-score { font-size: 21px; font-weight: 900; line-height: 1; }
+
+    .power-bar-track {
+      height: 13px; border-radius: 6px; background: #202836; border: 1px solid #2e394b;
+      overflow: hidden;
+      background-image: repeating-linear-gradient(
+        90deg, transparent 0, transparent calc(10% - 1px),
+        rgba(13, 17, 23, 0.45) calc(10% - 1px), rgba(13, 17, 23, 0.45) 10%
+      );
+    }
+    .power-bar-fill { height: 100%; border-radius: 5px; transition: width 0.25s ease; }
+    .power-bar-fill.prl-good { background: linear-gradient(90deg, #238636, #3fb950); }
+    .power-bar-fill.prl-warn { background: linear-gradient(90deg, #b88212, #e3b341); }
+    .power-bar-fill.prl-crit { background: linear-gradient(90deg, #c9332b, #f85149); }
+    .power-bar-fill.abs-good { background: linear-gradient(90deg, #1f6feb, #58a6ff); }
+    .power-bar-fill.abs-warn { background: linear-gradient(90deg, #b88212, #e3b341); }
+    .power-bar-fill.abs-crit { background: linear-gradient(90deg, #c9332b, #f85149); }
+
+    .pillar-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+    .sub-chip {
+      font-size: 10.5px; padding: 2px 6px; border-radius: 4px;
+      background: var(--surface-elev); border: 1px solid var(--border); color: var(--text-muted);
+    }
+    .sub-chip strong { color: var(--text); }
+    .sub-chip.alert { border-color: rgba(248, 81, 73, 0.45); background: rgba(248, 81, 73, 0.12); color: #ff9c97; }
+    .sub-chip.alert strong { color: #ffb4b0; }
+
+    .trend-svg-wrap svg { width: 100%; height: 126px; display: block; }
+    .fm-visual-head { display: flex; justify-content: space-between; align-items: center; }
+    .fm-visual-title { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+
+    .profile-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px 16px; margin-bottom: 14px;
+      background: #131820; border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 10px 14px;
+    }
+    .profile-item { border-bottom: 1px solid #202834; padding: 5px 0; display: flex; flex-direction: column; gap: 1px; }
+    .profile-key { font-size: 10px; font-weight: 700; color: var(--text-muted); letter-spacing: 0.04em; text-transform: uppercase; }
+    .profile-val { font-size: 12px; color: var(--text); word-break: break-word; }
+    .secret-row { display: flex; align-items: center; gap: 8px; }
+
+    .log-list { margin: 0; padding: 0; list-style: none; }
+    .log-list li {
+      border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 8px 11px; margin-bottom: 6px; font-size: 12px;
+      background: var(--surface-elev);
+    }
+    .log-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 700; margin-bottom: 2px; }
+
+    /* MOBILE CARDS & BOTTOM NAV */
+    .mobile-list { display: none; padding: 10px; gap: 8px; flex-direction: column; }
+    .m-card {
+      border: 1px solid var(--border); border-left: 3px solid var(--border-strong);
+      border-radius: var(--radius); padding: 10px 12px; background: var(--surface-elev);
+    }
+    .m-card.zone-good { border-left-color: var(--accent-bright); }
+    .m-card.zone-warn { border-left-color: var(--warn-bright); }
+    .m-card.zone-crit { border-left-color: var(--crit); }
+    .m-card.is-me { background: rgba(56, 139, 253, 0.14); }
+    .m-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 7px; }
+    .m-card-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; font-size: 11px; color: var(--text-muted); margin-bottom: 8px; }
+    .m-card-meta strong { color: var(--text); }
+
+    .bottom-nav {
+      display: none;
+      position: sticky;
+      bottom: 0;
+      z-index: 30;
+      background: var(--bg-sidebar);
+      border-top: 1px solid var(--border);
+      padding: 6px 4px;
+      justify-content: space-around;
+      gap: 2px;
+    }
+    .bottom-nav button {
+      appearance: none;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 6px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      flex: 1;
+      white-space: nowrap;
+    }
+    .bottom-nav button.active { background: var(--surface-elev); color: var(--accent-bright); }
+
+    /* MODAL */
+    .modal-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(5, 8, 12, 0.74);
+      display: none; align-items: center; justify-content: center;
+      padding: 14px; z-index: 1000;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: 10px; width: 100%; max-width: 880px; max-height: 92vh;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .modal-body { padding: 14px 16px; overflow-y: auto; }
+
+    .empty-state, .loading-state { padding: 28px 16px; text-align: center; color: var(--text-muted); font-size: 13px; }
+
+    /* EXPLICIT MOBILE MODE (works even on PC!) */
+    body[data-view="mobile"] {
+      background: #080b10;
+    }
+    body[data-view="mobile"] .app-shell {
+      max-width: 440px;
+      margin: 0 auto;
+      flex-direction: column;
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      background: var(--bg);
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.65);
+    }
+    body[data-view="mobile"] .sidebar { display: none; }
+    body[data-view="mobile"] .bottom-nav { display: flex; }
+    body[data-view="mobile"] .topbar { padding: 10px 12px; }
+    body[data-view="mobile"] .content { padding: 10px 10px 18px; }
+    body[data-view="mobile"] .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    body[data-view="mobile"] .toolbar { grid-template-columns: 1fr; }
+    body[data-view="mobile"] .table-wrap { display: none; }
+    body[data-view="mobile"] .mobile-list { display: flex; }
+    body[data-view="mobile"] .two-col { grid-template-columns: 1fr; }
+    body[data-view="mobile"] .eafc-layout { grid-template-columns: 1fr; }
+    body[data-view="mobile"] .eafc-photo-frame { width: 128px; height: 154px; }
+    body[data-view="mobile"] .profile-grid { grid-template-columns: 1fr; }
+    body[data-view="mobile"] .form-grid { grid-template-columns: 1fr; }
+    body[data-view="mobile"] .bar-row { grid-template-columns: 145px 1fr 34px; font-size: 11px; }
+
+    /* RESPONSIVE AUTO */
+    @media (max-width: 980px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .toolbar { grid-template-columns: 1fr 1fr; }
+      .two-col { grid-template-columns: 1fr; }
+      .eafc-layout { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 720px) {
+      .sidebar { display: none; }
+      .bottom-nav { display: flex; }
+      .topbar { padding: 10px 12px; }
+      .content { padding: 10px 10px 20px; }
+      .toolbar { grid-template-columns: 1fr; }
+      .table-wrap { display: none; }
+      .mobile-list { display: flex; }
+      .profile-grid { grid-template-columns: 1fr; }
+      .form-grid { grid-template-columns: 1fr; }
+      .eafc-photo-frame { width: 128px; height: 154px; }
+      .bar-row { grid-template-columns: 135px 1fr 34px; font-size: 11px; }
+    }
+  </style>
+</head>
+<body data-view="pc">
+  <!-- LOGIN / ROLE GATE -->
+  <div class="login-screen" id="loginScreen">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="club-crest">DBA</div>
+        <div>
+          <div style="font-size:16px;font-weight:900;">Scorecard Operator CK-DBA</div>
+          <div style="font-size:11.5px;color:var(--text-muted);">Perilaku &bull; Absensi &bull; Klasemen Liga</div>
+        </div>
+      </div>
+
+      <div class="role-tabs">
+        <button type="button" class="role-tab active" data-login-role="operator">Operator</button>
+        <button type="button" class="role-tab" data-login-role="admin">Admin / Pengawas</button>
+      </div>
+
+      <form id="operatorLoginForm">
+        <div class="field">
+          <label for="loginSnInput">SN Operator</label>
+          <input type="text" id="loginSnInput" placeholder="Contoh: 11007810" autocomplete="username" required>
+        </div>
+        <div class="field" style="margin-top:10px;">
+          <label for="loginPassInput">Password OCS P2H</label>
+          <div style="display:flex;gap:6px;">
+            <input type="password" id="loginPassInput" placeholder="Masukkan Password OCS" autocomplete="current-password" required style="flex:1;">
+            <button type="button" class="btn" id="toggleLoginPassBtn" style="white-space:nowrap;">Lihat</button>
+          </div>
+        </div>
+        <div id="opLoginHint" style="font-size:11px;color:var(--text-muted);margin-top:6px;">
+          Operator hanya bisa melihat <strong>profil sendiri</strong> dan <strong>peringkat klasemen</strong>.
+        </div>
+        <button type="submit" class="btn btn-primary" id="opLoginBtn" style="width:100%;margin-top:12px;">Masuk sebagai Operator</button>
+      </form>
+
+      <form id="adminLoginForm" class="hidden">
+        <div class="field">
+          <label for="loginPinInput">PIN Admin / Pengawas</label>
+          <input type="password" id="loginPinInput" placeholder="Default: 1234" required>
+        </div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:6px;">
+          Akses penuh ke seluruh profil operator, statistik, input kejadian/absensi, dan kelola opsi perilaku.
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;margin-top:12px;">Masuk sebagai Admin / Pengawas</button>
+      </form>
+
+      <div id="loginMsg" class="status-msg"></div>
+
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--text-muted);">
+        <span>Mode tampilan awal:</span>
+        <div class="view-switch">
+          <button type="button" class="view-toggle-btn active" data-set-view="pc">PC</button>
+          <button type="button" class="view-toggle-btn" data-set-view="mobile">Mobile</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP SHELL -->
+  <div class="app-shell hidden" id="appShell">
+    <aside class="sidebar">
+      <div class="club-brand">
+        <div class="club-crest">DBA</div>
+        <div>
+          <div class="club-title">CK-DBA OPS</div>
+          <div class="club-sub" id="sidebarRoleLabel">Admin / Pengawas</div>
+        </div>
+      </div>
+
+      <nav class="nav-group" aria-label="Menu utama">
+        <div class="nav-label">Menu</div>
+        <button type="button" class="nav-btn admin-only hidden" data-tab="klasemen">
+          <span>Klasemen</span>
+          <span class="nav-pill tabular" id="navCountKlasemen">0</span>
+        </button>
+        <button type="button" class="nav-btn op-only hidden" data-tab="myprofile">
+          <span>Profil Saya</span>
+        </button>
+        <button type="button" class="nav-btn op-only hidden" data-tab="klasemen">
+          <span>Peringkat</span>
+          <span class="nav-pill tabular" id="navCountRank">0</span>
+        </button>
+        <button type="button" class="nav-btn admin-only hidden" data-tab="skuad">
+          <span>Skuad &amp; Profil</span>
+          <span class="nav-pill tabular" id="navCountSkuad">0</span>
+        </button>
+        <button type="button" class="nav-btn admin-only hidden" data-tab="recap">
+          <span>Statistik MTD</span>
+        </button>
+        <button type="button" class="nav-btn admin-only hidden" data-tab="input">
+          <span>Input Kejadian</span>
+        </button>
+        <button type="button" class="nav-btn admin-only hidden" data-tab="master">
+          <span>Kelola Kategori</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="role-badge-foot">
+          <span class="dot" id="modeDot"></span>
+          <span id="modeText">Live Sheets</span>
+        </div>
+        <div class="tabular" id="lastSyncText">Sync: -</div>
+        <button type="button" class="btn" id="logoutBtn" style="width:100%;">Ganti Akun / Keluar</button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-title-wrap">
+          <h1 id="pageTitle">Klasemen Operator</h1>
+          <p id="pageSub">Skor Perilaku &amp; Absensi MTD</p>
+        </div>
+        <div class="topbar-controls">
+          <div class="view-switch" title="Pilih mode tampilan PC atau Mobile">
+            <button type="button" class="view-toggle-btn active" data-set-view="pc">PC</button>
+            <button type="button" class="view-toggle-btn" data-set-view="mobile">Mobile</button>
+          </div>
+          <select id="monthFilter" aria-label="Pilih periode"></select>
+          <button type="button" class="btn" id="refreshBtn">Muat</button>
+          <button type="button" class="btn btn-primary admin-only hidden" id="quickInputTopBtn">+ Input</button>
+          <button type="button" class="btn" id="mobileLogoutBtn" title="Keluar">Keluar</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <div class="banner info" id="previewBanner">
+          Mode simulasi lokal aktif (di luar Google Apps Script). PIN Admin default: <strong>1234</strong>. Contoh login Operator (SN / Password OCS): <strong>11007810</strong> / <strong>SIM-1234</strong>, <strong>11007824</strong> / <strong>SIM-2345</strong>.
+        </div>
+        <div class="banner warn" id="unmatchedBanner"></div>
+
+        <div id="loadingBox" class="panel loading-state">Memuat data dari Database_Manpower_DBA...</div>
+
+        <div id="appContent" class="hidden">
+          <!-- KPI SUMMARY (ADMIN) -->
+          <section class="kpi-grid admin-only hidden" aria-label="Ringkasan utama">
+            <div class="kpi-card blue">
+              <div class="kpi-label">Total Skuad (SN Aktif)</div>
+              <div class="kpi-value tabular" id="kpiTotal">0</div>
+              <div class="kpi-sub">DATABASE KARYAWAN</div>
+            </div>
+            <div class="kpi-card good">
+              <div class="kpi-label">Rata-rata Skor Liga</div>
+              <div class="kpi-value tabular" id="kpiAvg">0</div>
+              <div class="kpi-sub" id="kpiPeriodSub">Periode berjalan</div>
+            </div>
+            <div class="kpi-card warn">
+              <div class="kpi-label">Total Catatan MTD</div>
+              <div class="kpi-value tabular" id="kpiHistory">0</div>
+              <div class="kpi-sub" id="kpiPunishSub">0 coaching / punishment</div>
+            </div>
+            <div class="kpi-card crit">
+              <div class="kpi-label">Zona Review (&lt; 85)</div>
+              <div class="kpi-value tabular" id="kpiAttention">0</div>
+              <div class="kpi-sub">Perlu coaching &amp; review</div>
+            </div>
+          </section>
+
+          <!-- TAB: MY PROFILE (OPERATOR ONLY) -->
+          <section id="tab-myprofile" class="hidden">
+            <div id="myProfileMount"></div>
+          </section>
+
+          <!-- TAB: KLASEMEN (SHARED: OPERATOR READ-ONLY, ADMIN FULL) -->
+          <section id="tab-klasemen" class="panel hidden">
+            <div class="panel-header">
+              <h2 class="panel-title">Tabel Klasemen Periode</h2>
+              <div class="sub-tabs admin-only hidden" role="tablist">
+                <button type="button" class="sub-tab-btn active" data-subtab="operators">Operator</button>
+                <button type="button" class="sub-tab-btn" data-subtab="positions">Posisi</button>
+              </div>
+            </div>
+
+            <div id="subtab-operators">
+              <div class="toolbar">
+                <div class="field">
+                  <label for="kSearch">Cari SN atau Nama</label>
+                  <input type="search" id="kSearch" placeholder="Contoh: 11007810 atau Budi">
+                </div>
+                <div class="field">
+                  <label for="kPosFilter">Posisi Actual</label>
+                  <select id="kPosFilter"></select>
+                </div>
+                <div class="field">
+                  <label for="kZoneFilter">Zona / Tier</label>
+                  <select id="kZoneFilter">
+                    <option value="ALL">Semua</option>
+                    <option value="Baik">Tier S/A &bull; Baik (85–100)</option>
+                    <option value="Perlu Coaching">Tier B &bull; Coaching (70–84)</option>
+                    <option value="Prioritas Review">Tier C &bull; Review (&lt; 70)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="zone-legend">
+                <span class="zone-item"><span class="zone-swatch gold"></span> S (95–100)</span>
+                <span class="zone-item"><span class="zone-swatch good"></span> A (85–94)</span>
+                <span class="zone-item"><span class="zone-swatch warn"></span> B (70–84)</span>
+                <span class="zone-item"><span class="zone-swatch crit"></span> C (&lt; 70)</span>
+              </div>
+
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th class="no-sort center">Pos</th>
+                      <th class="no-sort">Operator</th>
+                      <th class="no-sort">Posisi</th>
+                      <th class="no-sort center admin-only hidden">PRL</th>
+                      <th class="no-sort center admin-only hidden">ABS</th>
+                      <th class="no-sort center admin-only hidden">Form</th>
+                      <th class="no-sort center">OVR</th>
+                      <th class="no-sort">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="klasemenBody"></tbody>
+                </table>
+              </div>
+              <div class="mobile-list" id="klasemenMobile"></div>
+              <div class="footer-bar">
+                <span id="kCountText">Menampilkan 0 operator</span>
+                <span id="kHintText">Tie-breaker: Skor tertinggi &rarr; punishment terkecil &rarr; kejadian terkecil &rarr; SN.</span>
+              </div>
+            </div>
+
+            <div id="subtab-positions" class="hidden">
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th class="no-sort center">Pos</th>
+                      <th class="no-sort">Posisi Actual</th>
+                      <th class="no-sort num">Skuad</th>
+                      <th class="no-sort num">Catatan</th>
+                      <th class="no-sort num">Poin Pun.</th>
+                      <th class="no-sort num">Zona &lt; 85</th>
+                      <th class="no-sort center">Rata-rata</th>
+                    </tr>
+                  </thead>
+                  <tbody id="posLeagueBody"></tbody>
+                </table>
+              </div>
+              <div class="mobile-list" id="posLeagueMobile"></div>
+            </div>
+
+          </section>
+
+          <!-- TAB: SKUAD & PROFIL (ADMIN) -->
+          <section id="tab-skuad" class="panel hidden">
+            <div class="toolbar">
+              <div class="field">
+                <label for="searchInput">Cari SN atau Nama</label>
+                <input type="search" id="searchInput" placeholder="Contoh: 11007810 atau Budi">
+              </div>
+              <div class="field">
+                <label for="positionFilter">Posisi Actual</label>
+                <select id="positionFilter"></select>
+              </div>
+              <div class="field">
+                <label for="statusFilter">Status</label>
+                <select id="statusFilter">
+                  <option value="ALL">Semua</option>
+                  <option value="Baik">Baik (85–100)</option>
+                  <option value="Perlu Coaching">Perlu Coaching (70–84)</option>
+                  <option value="Prioritas Review">Prioritas Review (&lt; 70)</option>
+                </select>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-sort="sn">SN</th>
+                    <th data-sort="name">Nama Operator</th>
+                    <th data-sort="position">Posisi Actual</th>
+                    <th data-sort="score" class="center">OVR</th>
+                    <th data-sort="perilakuScore" class="center">PRL</th>
+                    <th data-sort="absensiScore" class="center">ABS</th>
+                    <th data-sort="status">Status</th>
+                    <th class="no-sort center">Kartu</th>
+                  </tr>
+                </thead>
+                <tbody id="scorecardBody"></tbody>
+              </table>
+            </div>
+            <div class="mobile-list" id="mobileCards"></div>
+            <div class="footer-bar">
+              <span id="rowCountText">Menampilkan 0 operator</span>
+              <span>Klik nama atau tombol Kartu untuk melihat kartu &amp; 14 kolom data karyawan.</span>
+            </div>
+          </section>
+
+          <!-- TAB: STATISTIK MTD (ADMIN) -->
+          <section id="tab-recap" class="hidden">
+            <div class="two-col">
+              <div class="panel section-pad">
+                <h2 class="section-title">Distribusi Kejadian Perilaku &amp; Absensi</h2>
+                <div id="categoryBars"></div>
+              </div>
+              <div class="panel section-pad">
+                <h2 class="section-title">Aturan Pembobotan Aktif</h2>
+                <p style="margin:0 0 10px;color:var(--text-muted);font-size:12px;">
+                  Skor dasar <strong>100</strong> per periode. <strong>PRL</strong> = 100 &minus; perilaku (masing-masing &minus;4). <strong>ABS</strong> = 100 &minus; absensi. <strong>OVR</strong> = gabungan keduanya.
+                </p>
+                <table>
+                  <thead>
+                    <tr>
+                      <th class="no-sort">Kategori</th>
+                      <th class="no-sort">Grup</th>
+                      <th class="no-sort num">Potongan</th>
+                    </tr>
+                  </thead>
+                  <tbody id="weightsBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB: INPUT PERILAKU & ABSENSI (2 MENU) -->
+          <section id="tab-input" class="hidden">
+            <div class="two-col">
+              <div class="panel section-pad">
+                <h2 class="section-title">1. Input Perilaku (&minus;4 poin / kejadian)</h2>
+                <form id="perilakuForm">
+                  <div class="form-grid">
+                    <div class="field full">
+                      <label for="prlOperator">Operator (SN &mdash; Nama)</label>
+                      <select id="prlOperator" required></select>
+                    </div>
+                    <div class="field full">
+                      <label for="prlCategory">Jenis Perilaku</label>
+                      <select id="prlCategory" required></select>
+                    </div>
+                    <div class="field">
+                      <label for="prlShift">Shift</label>
+                      <select id="prlShift" required>
+                        <option value="DS">DS (Day Shift)</option>
+                        <option value="NS">NS (Night Shift)</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="prlDate">Tanggal</label>
+                      <input type="date" id="prlDate" required>
+                    </div>
+                    <div class="field full">
+                      <label for="prlNote">Catatan Singkat</label>
+                      <textarea id="prlNote" placeholder="Contoh: Tidak ikut P5M pagi"></textarea>
+                    </div>
+                  </div>
+                  <div style="margin-top:12px;">
+                    <button type="submit" class="btn btn-primary" id="prlSubmitBtn">Simpan Perilaku</button>
+                  </div>
+                  <div id="prlStatusMsg" class="status-msg"></div>
+                </form>
+              </div>
+
+              <div class="panel section-pad">
+                <h2 class="section-title">2. Input Absensi (ITB / ALPHA / SAKIT)</h2>
+                <form id="absensiForm">
+                  <div class="form-grid">
+                    <div class="field full">
+                      <label for="absOperator">Operator (SN &mdash; Nama)</label>
+                      <select id="absOperator" required></select>
+                    </div>
+                    <div class="field full">
+                      <label for="absCategory">Jenis Absensi</label>
+                      <select id="absCategory" required></select>
+                    </div>
+                    <div class="field">
+                      <label for="absShift">Shift</label>
+                      <select id="absShift" required>
+                        <option value="DS">DS (Day Shift)</option>
+                        <option value="NS">NS (Night Shift)</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="absDate">Tanggal</label>
+                      <input type="date" id="absDate" required>
+                    </div>
+                    <div class="field full">
+                      <label for="absNote">Catatan Singkat</label>
+                      <textarea id="absNote" placeholder="Contoh: Surat sakit klinik / Alpha shift malam"></textarea>
+                    </div>
+                  </div>
+                  <div style="margin-top:12px;">
+                    <button type="submit" class="btn btn-primary" id="absSubmitBtn">Simpan Absensi</button>
+                  </div>
+                  <div id="absStatusMsg" class="status-msg"></div>
+                </form>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB: KELOLA KATEGORI (AKSI TAMBAH OPSI PERILAKU) -->
+          <section id="tab-master" class="hidden">
+            <div class="two-col">
+              <div class="panel section-pad">
+                <h2 class="section-title">Tambah Opsi Perilaku / Absensi Baru</h2>
+                <form id="addCategoryForm">
+                  <div class="form-grid">
+                    <div class="field">
+                      <label for="catGroup">Grup Kategori</label>
+                      <select id="catGroup">
+                        <option value="PERILAKU">PERILAKU</option>
+                        <option value="ABSENSI">ABSENSI</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="catDeduction">Potongan Poin</label>
+                      <input type="number" step="0.5" min="0" max="100" id="catDeduction" value="4" required>
+                    </div>
+                    <div class="field full">
+                      <label for="catName">Nama Opsi Perilaku / Absensi</label>
+                      <input type="text" id="catName" placeholder="Contoh: Tidak memakai APD lengkap" required>
+                    </div>
+                  </div>
+                  <div style="margin-top:12px;">
+                    <button type="submit" class="btn btn-primary" id="catSubmitBtn">+ Tambahkan Opsi</button>
+                  </div>
+                  <div id="catStatusMsg" class="status-msg"></div>
+                </form>
+              </div>
+
+              <div class="panel section-pad">
+                <h2 class="section-title">Daftar Opsi Aktif (Kategori_Perilaku)</h2>
+                <div class="table-wrap" style="display:block;">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th class="no-sort">Grup</th>
+                        <th class="no-sort">Nama Opsi</th>
+                        <th class="no-sort num">Potongan</th>
+                        <th class="no-sort center">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="masterCatBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <!-- MOBILE BOTTOM NAVIGATION -->
+      <nav class="bottom-nav" id="bottomNav" aria-label="Navigasi mobile">
+        <button type="button" class="op-only hidden" data-tab="myprofile">Profil</button>
+        <button type="button" class="op-only hidden" data-tab="klasemen">Peringkat</button>
+        <button type="button" class="admin-only hidden" data-tab="klasemen">Klasemen</button>
+        <button type="button" class="admin-only hidden" data-tab="skuad">Skuad</button>
+        <button type="button" class="admin-only hidden" data-tab="input">Input</button>
+        <button type="button" class="admin-only hidden" data-tab="master">Kategori</button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- MODAL KARTU EA FC OPERATOR (ADMIN & SELF) -->
+  <div class="modal-backdrop" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="modalTitleText">
+    <div class="modal">
+      <div class="panel-header" style="background:#111720;">
+        <div>
+          <h2 class="panel-title" id="modalTitleText" style="margin:0;">Kartu Performa Operator</h2>
+          <div id="modalTopSub" style="font-size:11px;color:var(--text-muted);margin-top:2px;">Periode aktif</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button type="button" class="btn-inline admin-only hidden" id="quickAddBtn">+ Catat Kejadian</button>
+          <button type="button" class="btn" id="closeModalBtn">Tutup</button>
+        </div>
+      </div>
+      <div class="modal-body" id="modalCardBody"></div>
+    </div>
+  </div>
+
+  <script>
+    // === KONFIGURASI BACKEND GITHUB PAGES ===
+    // Tempel URL Web App Apps Script (berakhiran /exec) di antara tanda kutip di bawah:
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwqvRDiHTaKhQy90g3HTeb716w5WdM-yKUtSmgbEtX6s7YBkHxAV04HsFyol-HssJiyOQ/exec';
+
+    const IS_GAS = (typeof google !== 'undefined' && google && google.script && google.script.run);
+    const HAS_REMOTE_API = /^https:\/\/script\.google\.com\//.test(String(GAS_API_URL || '').trim());
+    const IS_LIVE_BACKEND = IS_GAS || HAS_REMOTE_API;
+
+    function callServer(action, args, onSuccess, onFailure) {
+      const okFn = typeof onSuccess === 'function' ? onSuccess : function () {};
+      const errFn = typeof onFailure === 'function' ? onFailure : function () {};
+
+      if (IS_GAS) {
+        try {
+          const runner = google.script.run
+            .withSuccessHandler(okFn)
+            .withFailureHandler(errFn);
+          switch (action) {
+            case 'getDashboardData': return runner.getDashboardData((args && args.selectedMonth) || '');
+            case 'verifyOperatorLogin': return runner.verifyOperatorLogin(args.sn, args.password);
+            case 'verifyAdminPin': return runner.verifyAdminPin(args.pin);
+            case 'addHistoryRecord': return runner.addHistoryRecord(args);
+            case 'addCategoryOption': return runner.addCategoryOption(args);
+            case 'deleteCategoryOption': return runner.deleteCategoryOption(args.id);
+            case 'uploadOperatorPhoto': return runner.uploadOperatorPhoto(args);
+            default: throw new Error('Aksi tidak dikenali: ' + action);
+          }
+        } catch (err) {
+          errFn(err);
+        }
+        return;
+      }
+
+      if (HAS_REMOTE_API) {
+        fetch(GAS_API_URL.trim(), {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: action, args: args || {} }),
+        })
+          .then(function (resp) {
+            if (!resp.ok) throw new Error('HTTP ' + resp.status + ' dari server Apps Script.');
+            return resp.json();
+          })
+          .then(function (json) {
+            if (!json || json.ok === false) {
+              throw new Error((json && json.error) ? json.error : 'Respon API tidak valid.');
+            }
+            okFn(json.data);
+          })
+          .catch(function (err) { errFn(err); });
+        return;
+      }
+
+      errFn(new Error('Backend belum dihubungkan. Isi GAS_API_URL terlebih dahulu.'));
+    }
+
+    const DEFAULT_PERILAKU = [
+      { id: 'PRL-01', group: 'PERILAKU', name: 'Telat hadir', deduction: 4 },
+      { id: 'PRL-02', group: 'PERILAKU', name: 'Pulang lebih awal', deduction: 4 },
+      { id: 'PRL-03', group: 'PERILAKU', name: 'Request setingan (unit / fleet)', deduction: 4 },
+      { id: 'PRL-04', group: 'PERILAKU', name: 'Tidak mengikuti arahan pengawas', deduction: 4 },
+      { id: 'PRL-05', group: 'PERILAKU', name: 'Tidak mengikuti HSCS', deduction: 4 },
+      { id: 'PRL-06', group: 'PERILAKU', name: 'BD akhir shift dengan sengaja', deduction: 4 },
+      { id: 'PRL-07', group: 'PERILAKU', name: 'Ke medic saat bekerja', deduction: 4 },
+      { id: 'PRL-08', group: 'PERILAKU', name: 'Izin fatigue', deduction: 4 },
+      { id: 'PRL-09', group: 'PERILAKU', name: 'Request / minta spare', deduction: 4 },
+      { id: 'PRL-10', group: 'PERILAKU', name: 'Menolak shadow', deduction: 4 },
+      { id: 'PRL-11', group: 'PERILAKU', name: 'Tidak ikut P5M', deduction: 4 },
+      { id: 'PRL-12', group: 'PERILAKU', name: 'Over rest time / sholat', deduction: 4 },
+    ];
+
+    const DEFAULT_ABSENSI = [
+      { id: 'ABS-01', group: 'ABSENSI', name: 'ITB', deduction: 2.5 },
+      { id: 'ABS-02', group: 'ABSENSI', name: 'ALPHA', deduction: 2.5 },
+      { id: 'ABS-03', group: 'ABSENSI', name: 'SAKIT', deduction: 0.5 },
+    ];
+
+    const mockCategories = DEFAULT_PERILAKU.concat(DEFAULT_ABSENSI);
+
+    const MOCK_EMPLOYEES = [
+      { sn: '11007810', name: 'Andi Saputra', profile: { 'SN': '11007810', 'NAMA': 'Andi Saputra', 'POSISI FALCON': 'OPR HD785', 'POSISI ACTUAL': 'OPR HD785', 'POSISI CSIS': 'OPR', 'DOH': '2021-04-12', 'POH': 'Banjarmasin', 'AL': '6', 'AGAMA': 'Islam', 'VERSATILITY': 'HD785, PC1250', 'JOBDESC': 'Hauling OB', 'SITE ASAL': 'CK-DBA', 'PASS OCS P2H': 'SIM-1234', 'JOB GRADE': 'G3' } },
+      { sn: '11007824', name: 'Rudi Hartono', profile: { 'SN': '11007824', 'NAMA': 'Rudi Hartono', 'POSISI FALCON': 'OPR HD785', 'POSISI ACTUAL': 'OPR HD785', 'POSISI CSIS': 'OPR', 'DOH': '2020-08-03', 'POH': 'Banjarbaru', 'AL': '4', 'AGAMA': 'Islam', 'VERSATILITY': 'HD785, D85', 'JOBDESC': 'Hauling OB', 'SITE ASAL': 'CK-DBA', 'PASS OCS P2H': 'SIM-2345', 'JOB GRADE': 'G4' } },
+      { sn: '11007855', name: 'Wahyu Pratama', profile: { 'SN': '11007855', 'NAMA': 'Wahyu Pratama', 'POSISI FALCON': 'OPR PC1250', 'POSISI ACTUAL': 'OPR PC1250', 'POSISI CSIS': 'OPR', 'DOH': '2019-11-15', 'POH': 'Balikpapan', 'AL': '8', 'AGAMA': 'Islam', 'VERSATILITY': 'PC1250, PC2000', 'JOBDESC': 'Loading OB', 'SITE ASAL': 'CK-BIB', 'PASS OCS P2H': 'SIM-3456', 'JOB GRADE': 'G5' } },
+      { sn: '11007862', name: 'Dedi Kurniawan', profile: { 'SN': '11007862', 'NAMA': 'Dedi Kurniawan', 'POSISI FALCON': 'OPR D155', 'POSISI ACTUAL': 'OPR D155', 'POSISI CSIS': 'OPR', 'DOH': '2022-01-19', 'POH': 'Samarinda', 'AL': '5', 'AGAMA': 'Islam', 'VERSATILITY': 'D155, D85', 'JOBDESC': 'Spreading', 'SITE ASAL': 'CK-DBA', 'PASS OCS P2H': 'SIM-4567', 'JOB GRADE': 'G3' } },
+      { sn: '11007891', name: 'Budi Santoso', profile: { 'SN': '11007891', 'NAMA': 'Budi Santoso', 'POSISI FALCON': 'OPR GD825', 'POSISI ACTUAL': 'OPR GD825', 'POSISI CSIS': 'OPR', 'DOH': '2023-03-01', 'POH': 'Makassar', 'AL': '3', 'AGAMA': 'Kristen', 'VERSATILITY': 'GD825', 'JOBDESC': 'Road Maint.', 'SITE ASAL': 'CK-BMB', 'PASS OCS P2H': 'SIM-5678', 'JOB GRADE': 'G3' } },
+      { sn: '11007903', name: 'Slamet Riyadi', profile: { 'SN': '11007903', 'NAMA': 'Slamet Riyadi', 'POSISI FALCON': 'OPR HD785', 'POSISI ACTUAL': 'OPR HD785', 'POSISI CSIS': 'OPR', 'DOH': '2020-05-10', 'POH': 'Tanjung', 'AL': '7', 'AGAMA': 'Islam', 'VERSATILITY': 'HD785', 'JOBDESC': 'Hauling Coal', 'SITE ASAL': 'CK-DBA', 'PASS OCS P2H': 'SIM-6789', 'JOB GRADE': 'G4' } },
+    ];
+
+    const mockHistory = [
+      { id: 'HIS-1001', operatorId: '11007824', category: 'Telat hadir', date: '2026-12-03', shift: 'DS', note: 'Terlambat briefing pagi 10 menit' },
+      { id: 'HIS-1002', operatorId: '11007824', category: 'SAKIT', date: '2026-12-09', shift: 'DS', note: 'Surat sakit klinik site' },
+      { id: 'HIS-1003', operatorId: '11007862', category: 'Tidak ikut P5M', date: '2026-12-05', shift: 'NS', note: 'Tidak mengikuti apel P5M' },
+      { id: 'HIS-1004', operatorId: '11007862', category: 'ITB', date: '2026-12-11', shift: 'NS', note: 'Izin tidak bekerja 1 shift' },
+      { id: 'HIS-1005', operatorId: '11007891', category: 'Tidak mengikuti HSCS', date: '2026-12-08', shift: 'DS', note: 'Melewati prosedur check unit' },
+      { id: 'HIS-1006', operatorId: '11007891', category: 'ALPHA', date: '2026-12-12', shift: 'NS', note: 'Tidak hadir tanpa keterangan' },
+      { id: 'HIS-1007', operatorId: '11007891', category: 'Over rest time / sholat', date: '2026-12-15', shift: 'DS', note: 'Istirahat melebihi 25 menit' },
+      { id: 'HIS-1008', operatorId: '11007903', category: 'Request / minta spare', date: '2026-12-14', shift: 'DS', note: 'Request spare operator' },
+    ];
+
+    const mockPunishments = [
+      { id: 'PUN-101', operatorId: '11007891', type: 'SP 1', date: '2026-12-16', note: 'Tindak lanjut pelanggaran HSCS & Alpha' },
+      { id: 'PUN-102', operatorId: '11007862', type: 'Coaching', date: '2026-12-12', note: 'Coaching kehadiran P5M' },
+    ];
+
+    const localPhotoCache = {};
+    try {
+      const savedPhotos = JSON.parse(localStorage.getItem('ckdba_operator_photos') || '{}');
+      if (savedPhotos && typeof savedPhotos === 'object') {
+        Object.keys(savedPhotos).forEach(function (k) { localPhotoCache[k] = savedPhotos[k]; });
+      }
+    } catch (e) {}
+
+    function saveLocalPhoto(sn, dataUrl) {
+      localPhotoCache[sn] = dataUrl;
+      try { localStorage.setItem('ckdba_operator_photos', JSON.stringify(localPhotoCache)); } catch (e) {}
+    }
+
+    function round1(num) {
+      return Math.round((Number(num) || 0) * 10) / 10;
+    }
+
+    function buildMockDashboard(selectedMonth) {
+      const monthFilter = selectedMonth || '2026-12';
+      const deductions = {};
+      const groupByCat = {};
+      const perilakuItems = [];
+      const absensiItems = [];
+      mockCategories.forEach(function (it) {
+        deductions[it.name] = it.deduction;
+        groupByCat[it.name] = it.group;
+        if (it.group === 'ABSENSI') absensiItems.push(it);
+        else perilakuItems.push(it);
+      });
+
+      const allNames = mockCategories.map(function (c) { return c.name; });
+      const historyBySn = {};
+      const catCounts = {};
+      allNames.forEach(function (c) { catCounts[c] = 0; });
+      let monthHistoryCount = 0;
+
+      mockHistory.forEach(function (h) {
+        if (monthFilter !== 'ALL' && h.date.indexOf(monthFilter) !== 0) return;
+        monthHistoryCount++;
+        catCounts[h.category] = (catCounts[h.category] || 0) + 1;
+        if (!historyBySn[h.operatorId]) historyBySn[h.operatorId] = [];
+        historyBySn[h.operatorId].push({
+          id: h.id, operatorId: h.operatorId, category: h.category,
+          group: groupByCat[h.category] || 'PERILAKU',
+          date: h.date, shift: h.shift, note: h.note,
+        });
+      });
+
+      const punishBySn = {};
+      let monthPunishCount = 0;
+      let totalPunishPts = 0;
+      mockPunishments.forEach(function (p) {
+        if (monthFilter !== 'ALL' && p.date.indexOf(monthFilter) !== 0) return;
+        monthPunishCount++;
+        totalPunishPts = round1(totalPunishPts + (Number(p.points) || 0));
+        if (!punishBySn[p.operatorId]) punishBySn[p.operatorId] = [];
+        punishBySn[p.operatorId].push(p);
+      });
+
+      const operators = MOCK_EMPLOYEES.map(function (emp) {
+        const hList = (historyBySn[emp.sn] || []).slice().sort(function (a, b) { return b.date.localeCompare(a.date); });
+        const pList = (punishBySn[emp.sn] || []).slice().sort(function (a, b) { return b.date.localeCompare(a.date); });
+        let pDed = 0;
+        let aDed = 0;
+        const cb = {};
+        hList.forEach(function (h) {
+          const w = typeof deductions[h.category] === 'number' ? deductions[h.category] : 0;
+          if (h.group === 'ABSENSI') aDed = round1(aDed + w);
+          else pDed = round1(pDed + w);
+          cb[h.category] = (cb[h.category] || 0) + 1;
+        });
+        let pPts = 0;
+        pList.forEach(function (p) { pPts = round1(pPts + (Number(p.points) || 0)); });
+        const perilakuScore = Math.max(0, Math.min(100, round1(100 - pDed)));
+        const absensiScore = Math.max(0, Math.min(100, round1(100 - aDed)));
+        const score = Math.max(0, Math.min(100, round1(100 - pDed - aDed)));
+        let status = 'Baik';
+        if (score < 70) status = 'Prioritas Review';
+        else if (score < 85) status = 'Perlu Coaching';
+
+        return {
+          sn: emp.sn, name: emp.name, profile: emp.profile,
+          photoUrl: localPhotoCache[emp.sn] || '',
+          score: score, perilakuScore: perilakuScore, absensiScore: absensiScore,
+          perilakuDeduction: pDed, absensiDeduction: aDed,
+          status: status, historyCount: hList.length,
+          historyDeduction: round1(pDed + aDed),
+          lastPunishment: pList.length ? pList[0] : null, punishmentCount: pList.length, punishmentPoints: 0,
+          categoryBreakdown: cb, history: hList, punishments: pList,
+        };
+      });
+
+      const posMap = {}; const siteMap = {};
+      let att = 0; let sum = 0;
+      operators.forEach(function (op) {
+        if (op.profile['POSISI ACTUAL']) posMap[op.profile['POSISI ACTUAL']] = true;
+        if (op.profile['SITE ASAL']) siteMap[op.profile['SITE ASAL']] = true;
+        if (op.score < 85) att++;
+        sum += op.score;
+      });
+
+      return {
+        lastSync: '2026-12-21 08:15:55 (Simulasi)',
+        selectedMonth: monthFilter,
+        availableMonths: ['2026-12'],
+        config: {
+          categories: allNames,
+          perilakuItems: perilakuItems,
+          absensiItems: absensiItems,
+          punishmentTypes: ['Coaching', 'Teguran Lisan', 'SP 1', 'SP 2', 'SP 3'],
+          deductions: deductions,
+          thresholds: { elite: 95, good: 85, coaching: 70 },
+        },
+        summary: {
+          totalOperators: operators.length,
+          avgScore: operators.length ? round1(sum / operators.length) : 0,
+          historyCount: monthHistoryCount,
+          punishmentCount: monthPunishCount,
+          totalPunishmentPoints: 0,
+          needAttentionCount: att,
+          unmatchedRecords: 0,
+          categoryCounts: catCounts,
+        },
+        filters: { positions: Object.keys(posMap).sort(), sites: Object.keys(siteMap).sort() },
+        operators: operators,
+      };
+    }
+
+    const TAB_META = {
+      myprofile: { title: 'Profil & Kartu Saya', sub: 'Performa Perilaku, Absensi & Peringkat Pribadi' },
+      klasemen: { title: 'Klasemen Operator', sub: 'Peringkat berdasarkan skor Perilaku & Absensi MTD' },
+      skuad: { title: 'Skuad & Profil Operator', sub: 'Direktori lengkap 14 kolom DATABASE KARYAWAN' },
+      recap: { title: 'Statistik MTD & Aturan', sub: 'Distribusi kategori & bobot pengurangan aktif' },
+      input: { title: 'Input Perilaku / Absensi', sub: 'Catat kejadian langsung ke History_MTD & Punishments' },
+      master: { title: 'Kelola Kategori', sub: 'Tambah atau nonaktifkan opsi perilaku & absensi' },
+    };
+
+    const SENSITIVE_KEYS = ['PASS OCS P2H'];
+    const HIDDEN_PROFILE_KEYS = ['AL', 'JOB GRADE', 'JOBDESC', 'JOB DESC', 'SITE ASAL'];
+
+    const state = {
+      role: null, // 'admin' | 'operator'
+      currentSn: null,
+      viewMode: 'pc',
+      data: null,
+      rankedList: [],
+      rankBySn: {},
+      sortKey: 'score',
+      sortDir: 'desc',
+      activeOperatorSn: null,
+      revealedPasswords: {},
+      activeTab: 'klasemen',
+    };
+
+    function escapeHtml(val) {
+      return String(val == null ? '' : val)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function getTierInfo(score) {
+      if (score >= 95) return { letter: 'S', label: 'TIER S', cls: 'tier-S', color: '#f0c05a' };
+      if (score >= 85) return { letter: 'A', label: 'TIER A', cls: 'tier-A', color: '#3fb950' };
+      if (score >= 70) return { letter: 'B', label: 'TIER B', cls: 'tier-B', color: '#e3b341' };
+      return { letter: 'C', label: 'TIER C', cls: 'tier-C', color: '#f85149' };
+    }
+
+    function zoneClass(status) {
+      if (status === 'Baik') return 'zone-good';
+      if (status === 'Perlu Coaching') return 'zone-warn';
+      return 'zone-crit';
+    }
+
+    function badgeClass(status) {
+      if (status === 'Baik') return 'badge-good';
+      if (status === 'Perlu Coaching') return 'badge-warn';
+      return 'badge-crit';
+    }
+
+    function ratingClass(score) {
+      if (score >= 95) return 'rating-elite';
+      if (score >= 85) return 'rating-good';
+      if (score >= 70) return 'rating-warn';
+      return 'rating-crit';
+    }
+
+    function todayIso() {
+      const d = new Date();
+      return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    }
+
+    function setViewMode(mode) {
+      state.viewMode = mode === 'mobile' ? 'mobile' : 'pc';
+      document.body.setAttribute('data-view', state.viewMode);
+      document.querySelectorAll('.view-toggle-btn').forEach(function (b) {
+        b.classList.toggle('active', b.dataset.setView === state.viewMode);
+      });
+      try { localStorage.setItem('ckdba_view_mode', state.viewMode); } catch (e) {}
+    }
+
+    function getInitials(name) {
+      const parts = String(name || 'OP').trim().split(/\s+/).filter(Boolean);
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[1][0]).toUpperCase();
+    }
+
+    function getPhotoUrl(op) {
+      if (!op) return '';
+      if (op.photoUrl && (/^https?:\/\//i.test(op.photoUrl) || /^data:image\//i.test(op.photoUrl))) return op.photoUrl;
+      if (!IS_LIVE_BACKEND && localPhotoCache[op.sn]) return localPhotoCache[op.sn];
+      return '';
+    }
+
+    function buildMiniAvatarHtml(op) {
+      const url = getPhotoUrl(op);
+      const init = escapeHtml(getInitials(op.name));
+      if (!url) return '<span class="op-mini-avatar">' + init + '</span>';
+      return '<span class="op-mini-avatar"><img src="' + escapeHtml(url) + '" alt="' + escapeHtml(op.name) + '" onerror="this.parentNode.textContent=\'' + init + '\';"></span>';
+    }
+
+    function buildAvatarHtml(op) {
+      const url = getPhotoUrl(op);
+      const initials = escapeHtml(getInitials(op.name));
+      const fallback = '<div class="fm-avatar-fallback">' +
+        '<svg viewBox="0 0 64 64" width="112" height="112" aria-hidden="true">' +
+          '<circle cx="32" cy="23" r="11" fill="#8b949e" fill-opacity="0.45"/>' +
+          '<path d="M12 58c2-13 11-19 20-19s18 6 20 19" fill="#8b949e" fill-opacity="0.45"/>' +
+          '<text x="32" y="54" text-anchor="middle" font-size="11" font-weight="800" fill="#e6edf3">' + initials + '</text>' +
+        '</svg>' +
+      '</div>';
+      if (!url) return fallback;
+      return '<img src="' + escapeHtml(url) + '" alt="Foto ' + escapeHtml(op.name) + '" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\';">' +
+        fallback.replace('class="fm-avatar-fallback"', 'class="fm-avatar-fallback" style="display:none;"');
+    }
+
+    function accentColorForScore(score) {
+      if (score >= 95) return { stroke: '#f0c05a', fill: 'rgba(240, 192, 90, 0.22)', text: '#f6d37f' };
+      if (score >= 85) return { stroke: '#3fb950', fill: 'rgba(63, 185, 80, 0.24)', text: '#6ee787' };
+      if (score >= 70) return { stroke: '#e3b341', fill: 'rgba(227, 179, 65, 0.22)', text: '#f3d27d' };
+      return { stroke: '#f85149', fill: 'rgba(248, 81, 73, 0.24)', text: '#ff8b85' };
+    }
+
+    function buildTrendSvg(op, deductions) {
+      const col = accentColorForScore(op.score);
+      const events = [];
+      (op.history || []).forEach(function (h) {
+        events.push({ date: h.date || '', drop: typeof deductions[h.category] === 'number' ? deductions[h.category] : 0 });
+      });
+      // Punishment tidak mengurangi skor tren
+      const weekDrops = [0, 0, 0, 0];
+      events.forEach(function (ev) {
+        const day = parseInt(String(ev.date).slice(8, 10), 10);
+        let idx = 3;
+        if (!isNaN(day)) {
+          if (day <= 7) idx = 0;
+          else if (day <= 14) idx = 1;
+          else if (day <= 21) idx = 2;
+          else idx = 3;
+        }
+        weekDrops[idx] = round1(weekDrops[idx] + ev.drop);
+      });
+      const vals = [];
+      let running = 100;
+      for (let w = 0; w < 4; w++) {
+        running = Math.max(0, round1(running - weekDrops[w]));
+        vals.push(running);
+      }
+      const xs = [28, 118, 208, 298];
+      const padT = 18; const padB = 24; const h = 126; const plotH = h - padT - padB;
+      const yFor = function (v) { return Math.round((padT + (1 - (v / 100)) * plotH) * 10) / 10; };
+      const linePts = vals.map(function (v, i) { return xs[i] + ',' + yFor(v); }).join(' ');
+      const areaPts = xs[0] + ',' + (h - padB) + ' ' + linePts + ' ' + xs[3] + ',' + (h - padB);
+      const gridY = [100, 70, 40].map(function (g) {
+        const y = yFor(g);
+        return '<line x1="18" y1="' + y + '" x2="310" y2="' + y + '" stroke="#222b38" stroke-dasharray="3,3" stroke-width="1"/>' +
+          '<text x="14" y="' + (y + 3) + '" text-anchor="end" font-size="9" fill="#6e7681">' + g + '</text>';
+      }).join('');
+      const nodes = vals.map(function (v, i) {
+        const x = xs[i]; const y = yFor(v); const isLast = i === 3;
+        return '<circle cx="' + x + '" cy="' + y + '" r="' + (isLast ? 4 : 3) + '" fill="' + (isLast ? col.stroke : '#161b22') + '" stroke="' + col.stroke + '" stroke-width="2"/>' +
+          (isLast ? '<rect x="' + (x - 16) + '" y="' + (y - 19) + '" width="32" height="14" rx="4" fill="' + col.stroke + '"/><text x="' + x + '" y="' + (y - 9) + '" text-anchor="middle" font-size="9" font-weight="800" fill="#0d1117">' + v + '</text>' : '') +
+          '<text x="' + x + '" y="' + (h - 7) + '" text-anchor="middle" font-size="10" font-weight="700" fill="#8b949e">M' + (i + 1) + '</text>';
+      }).join('');
+      return '<svg viewBox="0 0 326 ' + h + '" role="img" aria-label="Grafik tren skor">' +
+        gridY + '<polygon points="' + areaPts + '" fill="' + col.fill + '"/>' +
+        '<polyline points="' + linePts + '" fill="none" stroke="' + col.stroke + '" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>' +
+        nodes + '</svg>';
+    }
+
+    function compressImageFile(file, maxSize, quality) {
+      return new Promise(function (resolve, reject) {
+        if (!file || !/^image\/(jpeg|jpg|png|webp)$/i.test(file.type)) {
+          reject(new Error('Pilih file gambar JPG, PNG, atau WebP.'));
+          return;
+        }
+        const reader = new FileReader();
+        reader.onerror = function () { reject(new Error('Gagal membaca file gambar.')); };
+        reader.onload = function (ev) {
+          const img = new Image();
+          img.onerror = function () { reject(new Error('File bukan gambar yang valid.')); };
+          img.onload = function () {
+            let w = img.width; let h = img.height; const limit = maxSize || 400;
+            if (w > h && w > limit) { h = Math.round((h * limit) / w); w = limit; }
+            else if (h >= w && h > limit) { w = Math.round((w * limit) / h); h = limit; }
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve({ dataUrl: canvas.toDataURL('image/jpeg', quality || 0.82), mimeType: 'image/jpeg', fileName: file.name || 'foto.jpg' });
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function computeRankings(operators) {
+      const sorted = operators.slice().sort(function (a, b) {
+        if (b.score !== a.score) return b.score - a.score;
+        if (a.punishmentPoints !== b.punishmentPoints) return a.punishmentPoints - b.punishmentPoints;
+        if (a.historyCount !== b.historyCount) return a.historyCount - b.historyCount;
+        return String(a.sn).localeCompare(String(b.sn));
+      });
+      const rankMap = {};
+      sorted.forEach(function (op, idx) { rankMap[op.sn] = idx + 1; });
+      state.rankedList = sorted;
+      state.rankBySn = rankMap;
+    }
+
+    function renderFormDots(op) {
+      const events = [];
+      (op.punishments || []).forEach(function (p) {
+        events.push({ date: p.date || '', type: (Number(p.points) >= 10 || String(p.type).indexOf('SP') === 0) ? 'l' : 'd', code: 'P', title: p.type + ' (-' + p.points + ')' });
+      });
+      (op.history || []).forEach(function (h) {
+        const isAbs = h.group === 'ABSENSI';
+        events.push({ date: h.date || '', type: isAbs ? 'l' : 'd', code: isAbs ? 'A' : 'P', title: h.category + ' (' + h.date + ')' });
+      });
+      events.sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
+      const slots = events.slice(0, 5);
+      while (slots.length < 5) slots.push({ type: 'w', code: 'B', title: 'Bersih' });
+      return '<div class="form-dots">' + slots.map(function (s) {
+        return '<span class="form-dot ' + s.type + '" title="' + escapeHtml(s.title) + '">' + escapeHtml(s.code) + '</span>';
+      }).join('') + '</div>';
+    }
+
+    function buildOperatorCardHtml(op, containerPrefix) {
+      const rank = state.rankBySn[op.sn] || '-';
+      const tier = getTierInfo(op.score);
+      const prlTier = getTierInfo(op.perilakuScore);
+      const absTier = getTierInfo(op.absensiScore);
+      const cb = op.categoryBreakdown || {};
+      const ded = state.data.config.deductions || {};
+      const posRaw = String(op.profile['POSISI ACTUAL'] || 'OPR').replace(/^OPR\s+/i, '');
+
+      const prlChips = (state.data.config.perilakuItems || []).filter(function (it) {
+        return (cb[it.name] || 0) > 0;
+      }).map(function (it) {
+        return '<span class="sub-chip alert">' + escapeHtml(it.name) + ': <strong class="tabular">' + cb[it.name] + '</strong></span>';
+      }).join('');
+      const lastPunText = op.lastPunishment
+        ? escapeHtml(op.lastPunishment.type) + ' (' + escapeHtml(op.lastPunishment.date || '-') + ')'
+        : 'Belum ada';
+
+      const absChips = (state.data.config.absensiItems || []).map(function (it) {
+        const cnt = cb[it.name] || 0;
+        return '<span class="sub-chip' + (cnt ? ' alert' : '') + '">' + escapeHtml(it.name) + ' (-' + it.deduction + '): <strong class="tabular">' + cnt + '</strong></span>';
+      }).join('');
+
+      const keys = Object.keys(op.profile).filter(function (k) { return HIDDEN_PROFILE_KEYS.indexOf(k.toUpperCase().trim()) === -1; });
+      const profileHtml = keys.map(function (k) {
+        const val = op.profile[k] || '-';
+        if (SENSITIVE_KEYS.indexOf(k.toUpperCase()) !== -1 && val !== '-') {
+          const shown = !!state.revealedPasswords[op.sn];
+          return '<div class="profile-item">' +
+            '<span class="profile-key">' + escapeHtml(k) + '</span>' +
+            '<span class="profile-val secret-row">' +
+              '<span class="tabular">' + escapeHtml(shown ? val : '••••••••••') + '</span>' +
+              '<button type="button" class="btn-inline toggle-pass-btn" data-sn="' + escapeHtml(op.sn) + '" data-ctx="' + containerPrefix + '">' + (shown ? 'Sembunyikan' : 'Tampilkan') + '</button>' +
+            '</span></div>';
+        }
+        return '<div class="profile-item"><span class="profile-key">' + escapeHtml(k) + '</span><span class="profile-val">' + escapeHtml(val) + '</span></div>';
+      }).join('');
+
+      const hHtml = op.history.length === 0
+        ? '<li style="color:var(--text-muted);">Belum ada catatan pada periode ini.</li>'
+        : op.history.map(function (h) {
+            const grpBadge = h.group === 'ABSENSI' ? '<span class="badge badge-abs">ABS</span>' : '<span class="badge badge-pos">PRL</span>';
+            return '<li><div class="log-head"><span>' + grpBadge + ' ' + escapeHtml(h.category) + '</span><span class="tabular" style="color:var(--text-muted);font-size:11px;">' + escapeHtml(h.date) + ' (' + escapeHtml(h.shift) + ')</span></div>' +
+              '<div style="color:var(--text-muted);">' + escapeHtml(h.note || '-') + '</div></li>';
+          }).join('');
+
+      const pHtml = op.punishments.length === 0
+        ? '<li style="color:var(--text-muted);">Belum ada coaching / punishment pada periode ini.</li>'
+        : op.punishments.map(function (p) {
+            return '<li><div class="log-head"><span>' + escapeHtml(p.type) + '</span><span class="tabular" style="color:var(--text-muted);font-size:11px;">' + escapeHtml(p.date) + '</span></div>' +
+              '<div style="color:var(--text-muted);">' + escapeHtml(p.note || '-') + '</div></li>';
+          }).join('');
+
+      return '<div class="eafc-layout">' +
+        '<div class="eafc-card ' + tier.cls + '">' +
+          '<div class="eafc-top">' +
+            '<div class="eafc-ratings">' +
+              '<div class="eafc-ovr tabular" style="color:' + tier.color + ';">' + op.score + '</div>' +
+              '<div style="font-size:9px;font-weight:800;letter-spacing:0.08em;color:var(--text-muted);margin-top:2px;">OVR</div>' +
+              '<div class="eafc-tier-badge ' + tier.cls + '">' + tier.label + '</div>' +
+              '<div class="eafc-pos-chip" title="' + escapeHtml(op.profile['POSISI ACTUAL'] || 'OPR') + '">' + escapeHtml(posRaw || 'OPR') + '</div>' +
+              '<div class="eafc-rank-mini tabular">#' + rank + '</div>' +
+            '</div>' +
+            '<div class="eafc-photo-frame photo-trigger" data-sn="' + escapeHtml(op.sn) + '" title="Klik untuk upload / ganti foto">' + buildAvatarHtml(op) + '</div>' +
+          '</div>' +
+          '<div class="eafc-name-plate">' +
+            '<div class="eafc-player-name">' + escapeHtml(op.name) + '</div>' +
+            '<div class="eafc-player-meta tabular">SN: ' + escapeHtml(op.sn) + '</div>' +
+            '<div style="margin-top:6px;"><span class="badge ' + (op.lastPunishment ? 'badge-warn' : 'badge-pos') + '" style="font-size:10px;">Punishment Terakhir: ' + lastPunText + '</span></div>' +
+          '</div>' +
+          '<div class="eafc-card-actions">' +
+            '<button type="button" class="btn-upload-mini photo-trigger" data-sn="' + escapeHtml(op.sn) + '">Upload Foto</button>' +
+            '<div class="photo-status-msg" id="photoStatus_' + containerPrefix + '"></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="eafc-stats-col">' +
+          '<div class="pillar-card">' +
+            '<div class="pillar-head">' +
+              '<div class="pillar-title-wrap"><span class="pillar-code">PRL</span><span class="pillar-name">Perilaku</span></div>' +
+              '<div class="pillar-score-wrap"><span class="tier-inline-pill ' + prlTier.cls + '">' + prlTier.letter + '</span><span class="pillar-score tabular" style="color:' + prlTier.color + ';">' + op.perilakuScore + '</span></div>' +
+            '</div>' +
+            '<div class="power-bar-track"><div class="power-bar-fill ' + (op.perilakuScore >= 85 ? 'prl-good' : (op.perilakuScore >= 70 ? 'prl-warn' : 'prl-crit')) + '" style="width:' + op.perilakuScore + '%;"></div></div>' +
+            '<div class="pillar-chips">' + (prlChips || '<span class="sub-chip">Tidak ada pelanggaran perilaku</span>') + '</div>' +
+          '</div>' +
+          '<div class="pillar-card">' +
+            '<div class="pillar-head">' +
+              '<div class="pillar-title-wrap"><span class="pillar-code">ABS</span><span class="pillar-name">Absensi</span></div>' +
+              '<div class="pillar-score-wrap"><span class="tier-inline-pill ' + absTier.cls + '">' + absTier.letter + '</span><span class="pillar-score tabular" style="color:' + (op.absensiScore >= 85 ? '#58a6ff' : absTier.color) + ';">' + op.absensiScore + '</span></div>' +
+            '</div>' +
+            '<div class="power-bar-track"><div class="power-bar-fill ' + (op.absensiScore >= 85 ? 'abs-good' : (op.absensiScore >= 70 ? 'abs-warn' : 'abs-crit')) + '" style="width:' + op.absensiScore + '%;"></div></div>' +
+            '<div class="pillar-chips">' + absChips + '</div>' +
+          '</div>' +
+          '<div class="pillar-card">' +
+            '<div class="fm-visual-head" style="margin-bottom:4px;"><span class="fm-visual-title">Tren Skor Periode (M1 &ndash; M4)</span><span class="tabular" style="font-size:11px;font-weight:700;color:' + accentColorForScore(op.score).text + ';">' + op.score + ' pts</span></div>' +
+            '<div class="trend-svg-wrap">' + buildTrendSvg(op, ded) + '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<h3 class="section-title">Data Profil Lengkap (DATABASE KARYAWAN)</h3>' +
+      '<div class="profile-grid">' + profileHtml + '</div>' +
+      '<div class="two-col">' +
+        '<div><h3 class="section-title">Riwayat Perilaku &amp; Absensi</h3><ul class="log-list">' + hHtml + '</ul></div>' +
+        '<div><h3 class="section-title">Coaching / Punishment</h3><ul class="log-list">' + pHtml + '</ul></div>' +
+      '</div>';
+    }
+
+    function applyRoleVisibility() {
+      const isAdmin = state.role === 'admin';
+      document.querySelectorAll('.admin-only').forEach(function (el) { el.classList.toggle('hidden', !isAdmin); });
+      document.querySelectorAll('.op-only').forEach(function (el) { el.classList.toggle('hidden', isAdmin); });
+      document.getElementById('sidebarRoleLabel').textContent = isAdmin ? 'Admin / Pengawas' : ('Operator • ' + (state.currentSn || '-'));
+    }
+
+    function loadData(month, afterLoad) {
+      const loading = document.getElementById('loadingBox');
+      const content = document.getElementById('appContent');
+      loading.classList.remove('hidden');
+      content.classList.add('hidden');
+      loading.textContent = 'Memuat data dari Database_Manpower_DBA...';
+
+      const finish = function (res) {
+        try {
+          state.data = res;
+          computeRankings(res.operators || []);
+          renderAll();
+          loading.classList.add('hidden');
+          content.classList.remove('hidden');
+          if (typeof afterLoad === 'function') afterLoad();
+        } catch (err) {
+          loading.textContent = 'Data gagal ditampilkan: ' + (err && err.message ? err.message : String(err));
+        }
+      };
+
+      if (!IS_LIVE_BACKEND) {
+        finish(buildMockDashboard(month || ''));
+        return;
+      }
+
+      callServer(
+        'getDashboardData',
+        { selectedMonth: month || '' },
+        finish,
+        function (err) {
+          loading.textContent = 'Gagal memuat data: ' + (err && err.message ? err.message : String(err));
+        }
+      );
+    }
+
+    function renderAll() {
+      const d = state.data;
+      document.getElementById('lastSyncText').textContent = 'Sync: ' + (d.lastSync || '-');
+      document.getElementById('navCountKlasemen').textContent = d.summary.totalOperators;
+      document.getElementById('navCountRank').textContent = d.summary.totalOperators;
+      document.getElementById('navCountSkuad').textContent = d.summary.totalOperators;
+
+      const modeDot = document.getElementById('modeDot');
+      const modeText = document.getElementById('modeText');
+      const previewBanner = document.getElementById('previewBanner');
+      if (!IS_LIVE_BACKEND) {
+        modeDot.classList.add('sim');
+        modeText.textContent = 'Mode Simulasi';
+        previewBanner.style.display = 'block';
+      } else {
+        modeDot.classList.remove('sim');
+        modeText.textContent = HAS_REMOTE_API && !IS_GAS ? 'Live API' : 'Live Sheets';
+        previewBanner.style.display = 'none';
+      }
+
+      const banner = document.getElementById('unmatchedBanner');
+      if (state.role === 'admin' && d.summary.unmatchedRecords > 0) {
+        banner.style.display = 'block';
+        banner.textContent = 'Terdapat ' + d.summary.unmatchedRecords + ' catatan lama dengan operatorId belum cocok dengan SN di DATABASE KARYAWAN.';
+      } else {
+        banner.style.display = 'none';
+      }
+
+      document.getElementById('kpiTotal').textContent = d.summary.totalOperators;
+      document.getElementById('kpiAvg').textContent = d.summary.avgScore;
+      document.getElementById('kpiPeriodSub').textContent = d.selectedMonth === 'ALL' ? 'Semua periode' : 'Periode ' + d.selectedMonth;
+      document.getElementById('kpiHistory').textContent = d.summary.historyCount;
+      document.getElementById('kpiPunishSub').textContent = d.summary.punishmentCount + ' catatan punishment (non-poin)';
+      document.getElementById('kpiAttention').textContent = d.summary.needAttentionCount;
+
+      populateSelect('monthFilter', d.availableMonths, d.selectedMonth, true, 'Semua Periode');
+      populateSelect('kPosFilter', d.filters.positions, document.getElementById('kPosFilter').value || 'ALL', true, 'Semua Posisi');
+      populateSelect('positionFilter', d.filters.positions, document.getElementById('positionFilter').value || 'ALL', true, 'Semua Posisi');
+
+      populateOperatorSelect('prlOperator', d.operators);
+      populateOperatorSelect('absOperator', d.operators);
+      populateCategoryItemSelect('prlCategory', d.config.perilakuItems);
+      populateCategoryItemSelect('absCategory', d.config.absensiItems);
+
+      renderKlasemen();
+      renderGroupLeague('POSISI ACTUAL', 'posLeagueBody', 'posLeagueMobile');
+      renderSkuadList();
+      renderRecap();
+      renderMasterCategories();
+      renderMyProfile();
+    }
+
+    function populateSelect(id, items, selected, includeAll, allLabel) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const prev = selected || 'ALL';
+      let html = includeAll ? '<option value="ALL">' + escapeHtml(allLabel || 'Semua') + '</option>' : '';
+      (items || []).forEach(function (it) { html += '<option value="' + escapeHtml(it) + '">' + escapeHtml(it) + '</option>'; });
+      el.innerHTML = html;
+      el.value = prev;
+      if (!el.value && el.options.length > 0) el.selectedIndex = 0;
+    }
+
+
+    function populateCategoryItemSelect(id, items) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const prev = el.value;
+      el.innerHTML = (items || []).map(function (it) {
+        return '<option value="' + escapeHtml(it.name) + '">' + escapeHtml(it.name) + ' (-' + it.deduction + ')</option>';
+      }).join('');
+      if (prev) el.value = prev;
+      if (!el.value && el.options.length > 0) el.selectedIndex = 0;
+    }
+
+    function populateGroupedCategorySelect(id, perilakuItems, absensiItems) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const prev = el.value;
+      let html = '';
+      if (perilakuItems && perilakuItems.length) {
+        html += '<optgroup label="PERILAKU">' + perilakuItems.map(function (it) {
+          return '<option value="' + escapeHtml(it.name) + '">' + escapeHtml(it.name) + ' (-' + it.deduction + ')</option>';
+        }).join('') + '</optgroup>';
+      }
+      if (absensiItems && absensiItems.length) {
+        html += '<optgroup label="ABSENSI">' + absensiItems.map(function (it) {
+          return '<option value="' + escapeHtml(it.name) + '">' + escapeHtml(it.name) + ' (-' + it.deduction + ')</option>';
+        }).join('') + '</optgroup>';
+      }
+      el.innerHTML = html;
+      if (prev) el.value = prev;
+      if (!el.value && el.options.length > 0) el.selectedIndex = 0;
+    }
+
+    function populateOperatorSelect(id, operators) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const prev = el.value;
+      const sorted = operators.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
+      el.innerHTML = sorted.map(function (op) {
+        return '<option value="' + escapeHtml(op.sn) + '">' + escapeHtml(op.sn + ' — ' + op.name) + '</option>';
+      }).join('');
+      if (prev) el.value = prev;
+    }
+
+    function renderMyProfile() {
+      const mount = document.getElementById('myProfileMount');
+      if (!mount || state.role !== 'operator' || !state.currentSn) return;
+      const op = state.data.operators.find(function (x) { return x.sn === state.currentSn; });
+      if (!op) {
+        mount.innerHTML = '<div class="panel empty-state">SN ' + escapeHtml(state.currentSn) + ' tidak ditemukan di DATABASE KARYAWAN.</div>';
+        return;
+      }
+      mount.innerHTML = '<div class="panel section-pad">' + buildOperatorCardHtml(op, 'inline') + '</div>';
+    }
+
+    function renderKlasemen() {
+      const q = document.getElementById('kSearch').value.trim().toLowerCase();
+      const pos = document.getElementById('kPosFilter').value;
+      const site = 'ALL';
+      const zone = document.getElementById('kZoneFilter').value;
+      const isAdmin = state.role === 'admin';
+
+      const rows = state.rankedList.filter(function (op) {
+        if (q && op.sn.toLowerCase().indexOf(q) === -1 && op.name.toLowerCase().indexOf(q) === -1) return false;
+        if (pos !== 'ALL' && (op.profile['POSISI ACTUAL'] || '') !== pos) return false;
+        if (site !== 'ALL' && (op.profile['SITE ASAL'] || '') !== site) return false;
+        if (zone !== 'ALL' && op.status !== zone) return false;
+        return true;
+      });
+
+      const tbody = document.getElementById('klasemenBody');
+      const mobile = document.getElementById('klasemenMobile');
+      document.getElementById('kCountText').textContent = 'Menampilkan ' + rows.length + ' dari ' + state.rankedList.length + ' operator';
+      document.getElementById('kHintText').textContent = isAdmin
+        ? 'Klik nama operator untuk membuka kartu & detail lengkap.'
+        : 'Mode Operator: kamu hanya bisa membuka kartu profil milikmu sendiri.';
+
+      if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="' + (isAdmin ? 8 : 5) + '" class="empty-state">Tidak ada operator pada filter ini.</td></tr>';
+        mobile.innerHTML = '<div class="empty-state">Tidak ada operator pada filter ini.</div>';
+        return;
+      }
+
+      tbody.innerHTML = rows.map(function (op) {
+        const rank = state.rankBySn[op.sn] || 0;
+        const isMe = state.role === 'operator' && op.sn === state.currentSn;
+        const canOpen = isAdmin || isMe;
+        const tier = getTierInfo(op.score);
+        const nameEl = canOpen
+          ? '<button type="button" class="operator-link" data-sn="' + escapeHtml(op.sn) + '">' + escapeHtml(op.name) + (isMe ? ' (Saya)' : '') + '</button>'
+          : '<span class="operator-plain">' + escapeHtml(op.name) + '</span>';
+
+        return '<tr class="' + zoneClass(op.status) + (isMe ? ' is-me' : '') + '">' +
+          '<td class="pos-num tabular ' + (rank <= 3 ? 'pos-top' : (op.score < 70 ? 'pos-drop' : '')) + '">' + rank + '</td>' +
+          '<td><div class="op-cell-flex">' + buildMiniAvatarHtml(op) + '<div>' + nameEl +
+            '<div class="op-sub tabular">SN: ' + escapeHtml(op.sn) + '</div></div></div></td>' +
+          '<td><span class="badge badge-pos">' + escapeHtml(op.profile['POSISI ACTUAL'] || '-') + '</span></td>' +
+          (isAdmin
+            ? '<td class="center tabular" style="font-weight:700;">' + op.perilakuScore + '</td>' +
+              '<td class="center tabular" style="font-weight:700;color:#79b8ff;">' + op.absensiScore + '</td>' +
+              '<td class="center">' + renderFormDots(op) + '</td>'
+            : '') +
+          '<td class="center"><span class="tier-inline-pill ' + tier.cls + '">' + tier.letter + '</span><span class="rating-box tabular ' + ratingClass(op.score) + '">' + op.score + '</span></td>' +
+          '<td><span class="badge ' + badgeClass(op.status) + '">' + escapeHtml(op.status) + '</span></td>' +
+        '</tr>';
+      }).join('');
+
+      mobile.innerHTML = rows.map(function (op) {
+        const rank = state.rankBySn[op.sn] || 0;
+        const isMe = state.role === 'operator' && op.sn === state.currentSn;
+        const canOpen = isAdmin || isMe;
+        const tier = getTierInfo(op.score);
+        return '<div class="m-card ' + zoneClass(op.status) + (isMe ? ' is-me' : '') + '">' +
+          '<div class="m-card-head">' +
+            '<div class="op-cell-flex">' + buildMiniAvatarHtml(op) +
+              '<div>' +
+                (canOpen ? '<button type="button" class="operator-link" data-sn="' + escapeHtml(op.sn) + '">#' + rank + ' ' + escapeHtml(op.name) + (isMe ? ' (Saya)' : '') + '</button>' : '<span class="operator-plain">#' + rank + ' ' + escapeHtml(op.name) + '</span>') +
+                '<div class="op-sub tabular">' + escapeHtml(op.sn) + ' &bull; ' + escapeHtml(op.profile['POSISI ACTUAL'] || '-') + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<span class="tier-inline-pill ' + tier.cls + '">' + tier.letter + '</span><span class="rating-box tabular ' + ratingClass(op.score) + '">' + op.score + '</span>' +
+          '</div>' +
+          (isAdmin
+            ? '<div class="m-card-meta">' +
+                '<div>PRL: <strong class="tabular">' + op.perilakuScore + '</strong></div>' +
+                '<div>ABS: <strong class="tabular" style="color:#79b8ff;">' + op.absensiScore + '</strong></div>' +
+                '<div>Status: <strong>' + escapeHtml(op.status) + '</strong></div>' +
+                '<div>Form: ' + renderFormDots(op) + '</div>' +
+              '</div>'
+            : '<div class="m-card-meta" style="grid-template-columns:1fr;">' +
+                '<div>Status: <strong>' + escapeHtml(op.status) + '</strong></div>' +
+              '</div>') +
+          (canOpen ? '<button type="button" class="btn" style="width:100%;" data-sn="' + escapeHtml(op.sn) + '">Lihat Kartu</button>' : '') +
+        '</div>';
+      }).join('');
+    }
+
+    function renderGroupLeague(profileKey, tbodyId, mobileId) {
+      const buckets = {};
+      state.data.operators.forEach(function (op) {
+        const key = op.profile[profileKey] || 'Tidak Terdata';
+        if (!buckets[key]) buckets[key] = { name: key, count: 0, scoreSum: 0, history: 0, punishPts: 0, attention: 0 };
+        buckets[key].count++;
+        buckets[key].scoreSum += op.score;
+        buckets[key].history += op.historyCount;
+        buckets[key].punishPts = round1(buckets[key].punishPts + op.punishmentPoints);
+        if (op.score < 85) buckets[key].attention++;
+      });
+      const list = Object.keys(buckets).map(function (k) {
+        const b = buckets[k];
+        b.avg = b.count ? round1(b.scoreSum / b.count) : 0;
+        b.status = b.avg >= 85 ? 'Baik' : (b.avg >= 70 ? 'Perlu Coaching' : 'Prioritas Review');
+        return b;
+      }).sort(function (a, b) {
+        if (b.avg !== a.avg) return b.avg - a.avg;
+        return a.name.localeCompare(b.name);
+      });
+      document.getElementById(tbodyId).innerHTML = list.map(function (g, i) {
+        return '<tr class="' + zoneClass(g.status) + '">' +
+          '<td class="pos-num tabular ' + (i < 2 ? 'pos-top' : '') + '">' + (i + 1) + '</td>' +
+          '<td><strong>' + escapeHtml(g.name) + '</strong></td>' +
+          '<td class="num tabular">' + g.count + '</td>' +
+          '<td class="num tabular">' + g.history + '</td>' +
+          '<td class="num tabular">' + g.punishPts + '</td>' +
+          '<td class="num tabular">' + g.attention + '</td>' +
+          '<td class="center"><span class="rating-box tabular ' + ratingClass(g.avg) + '">' + g.avg + '</span></td>' +
+        '</tr>';
+      }).join('');
+      document.getElementById(mobileId).innerHTML = list.map(function (g, i) {
+        return '<div class="m-card ' + zoneClass(g.status) + '">' +
+          '<div class="m-card-head"><strong>#' + (i + 1) + ' ' + escapeHtml(g.name) + '</strong><span class="rating-box tabular ' + ratingClass(g.avg) + '">' + g.avg + '</span></div>' +
+          '<div class="m-card-meta"><div>Skuad: <strong>' + g.count + '</strong></div><div>Catatan: <strong>' + g.history + '</strong></div><div>Punish.: <strong>' + g.punishPts + '</strong></div><div>&lt;85: <strong>' + g.attention + '</strong></div></div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function getFilteredSkuad() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const pos = document.getElementById('positionFilter').value;
+      const site = 'ALL';
+      const st = document.getElementById('statusFilter').value;
+      const filtered = state.data.operators.filter(function (op) {
+        if (q && op.sn.toLowerCase().indexOf(q) === -1 && op.name.toLowerCase().indexOf(q) === -1) return false;
+        if (pos !== 'ALL' && (op.profile['POSISI ACTUAL'] || '') !== pos) return false;
+        if (site !== 'ALL' && (op.profile['SITE ASAL'] || '') !== site) return false;
+        if (st !== 'ALL' && op.status !== st) return false;
+        return true;
+      });
+      const dir = state.sortDir === 'asc' ? 1 : -1;
+      const key = state.sortKey;
+      filtered.sort(function (a, b) {
+        let va, vb;
+        if (key === 'position') { va = a.profile['POSISI ACTUAL'] || ''; vb = b.profile['POSISI ACTUAL'] || ''; }
+        else if (key === 'grade') { va = a.profile['JOB GRADE'] || ''; vb = b.profile['JOB GRADE'] || ''; }
+        else { va = a[key]; vb = b[key]; }
+        if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * dir;
+        return String(va || '').localeCompare(String(vb || '')) * dir;
+      });
+      return filtered;
+    }
+
+    function renderSkuadList() {
+      const rows = getFilteredSkuad();
+      const tbody = document.getElementById('scorecardBody');
+      const mobile = document.getElementById('mobileCards');
+      document.getElementById('rowCountText').textContent = 'Menampilkan ' + rows.length + ' dari ' + state.data.operators.length + ' operator';
+      if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="empty-state">Tidak ada operator cocok dengan filter.</td></tr>';
+        mobile.innerHTML = '<div class="empty-state">Tidak ada operator cocok dengan filter.</div>';
+        return;
+      }
+      tbody.innerHTML = rows.map(function (op) {
+        return '<tr class="' + zoneClass(op.status) + '">' +
+          '<td class="tabular">' + escapeHtml(op.sn) + '</td>' +
+          '<td><div class="op-cell-flex">' + buildMiniAvatarHtml(op) + '<button type="button" class="operator-link" data-sn="' + escapeHtml(op.sn) + '">' + escapeHtml(op.name) + '</button></div></td>' +
+          '<td><span class="badge badge-pos">' + escapeHtml(op.profile['POSISI ACTUAL'] || '-') + '</span></td>' +
+          '<td class="center"><span class="rating-box tabular ' + ratingClass(op.score) + '">' + op.score + '</span></td>' +
+          '<td class="center tabular">' + op.perilakuScore + '</td>' +
+          '<td class="center tabular" style="color:#79b8ff;">' + op.absensiScore + '</td>' +
+          '<td><span class="badge ' + badgeClass(op.status) + '">' + escapeHtml(op.status) + '</span></td>' +
+          '<td class="center"><button type="button" class="btn-inline" data-sn="' + escapeHtml(op.sn) + '">Kartu</button></td>' +
+        '</tr>';
+      }).join('');
+      mobile.innerHTML = rows.map(function (op) {
+        return '<div class="m-card ' + zoneClass(op.status) + '">' +
+          '<div class="m-card-head"><div class="op-cell-flex">' + buildMiniAvatarHtml(op) + '<div><button type="button" class="operator-link" data-sn="' + escapeHtml(op.sn) + '">' + escapeHtml(op.name) + '</button><div class="op-sub tabular">' + escapeHtml(op.sn) + '</div></div></div><span class="rating-box tabular ' + ratingClass(op.score) + '">' + op.score + '</span></div>' +
+          '<div class="m-card-meta"><div>PRL: <strong>' + op.perilakuScore + '</strong></div><div>ABS: <strong style="color:#79b8ff;">' + op.absensiScore + '</strong></div><div>Posisi: <strong>' + escapeHtml(op.profile['POSISI ACTUAL'] || '-') + '</strong></div><div>Status: <strong>' + escapeHtml(op.status) + '</strong></div></div>' +
+          '<button type="button" class="btn" style="width:100%;" data-sn="' + escapeHtml(op.sn) + '">Lihat Kartu</button>' +
+        '</div>';
+      }).join('');
+    }
+
+    function renderRecap() {
+      const counts = state.data.summary.categoryCounts || {};
+      const items = (state.data.config.perilakuItems || []).concat(state.data.config.absensiItems || []);
+      let maxVal = 1;
+      items.forEach(function (it) { if ((counts[it.name] || 0) > maxVal) maxVal = counts[it.name]; });
+      document.getElementById('categoryBars').innerHTML = items.map(function (it) {
+        const v = counts[it.name] || 0;
+        const pct = Math.round((v / maxVal) * 100);
+        const cls = it.group === 'ABSENSI' ? 'blue' : (v > 0 ? 'warn' : '');
+        return '<div class="bar-row"><span>' + escapeHtml(it.name) + '</span><div class="bar-track"><div class="bar-fill ' + cls + '" style="width:' + pct + '%;"></div></div><strong class="tabular" style="text-align:right;">' + v + '</strong></div>';
+      }).join('');
+      document.getElementById('weightsBody').innerHTML = items.map(function (it) {
+        const badge = it.group === 'ABSENSI' ? '<span class="badge badge-abs">ABSENSI</span>' : '<span class="badge badge-pos">PERILAKU</span>';
+        return '<tr><td>' + escapeHtml(it.name) + '</td><td>' + badge + '</td><td class="num tabular" style="font-weight:700;">' + (it.deduction > 0 ? '-' + it.deduction : '0') + '</td></tr>';
+      }).join('');
+    }
+
+    function renderMasterCategories() {
+      const tbody = document.getElementById('masterCatBody');
+      if (!tbody) return;
+      const items = (state.data.config.perilakuItems || []).concat(state.data.config.absensiItems || []);
+      tbody.innerHTML = items.map(function (it) {
+        const badge = it.group === 'ABSENSI' ? '<span class="badge badge-abs">ABSENSI</span>' : '<span class="badge badge-pos">PERILAKU</span>';
+        return '<tr><td>' + badge + '</td><td>' + escapeHtml(it.name) + '</td><td class="num tabular" style="font-weight:700;">-' + it.deduction + '</td>' +
+          '<td class="center"><button type="button" class="btn-inline btn-danger del-cat-btn" data-id="' + escapeHtml(it.id) + '" data-name="' + escapeHtml(it.name) + '">Hapus</button></td></tr>';
+      }).join('');
+    }
+
+    function openProfile(sn) {
+      if (state.role === 'operator' && sn !== state.currentSn) return;
+      const op = state.data.operators.find(function (x) { return x.sn === sn; });
+      if (!op) return;
+      state.activeOperatorSn = sn;
+      document.getElementById('modalTopSub').textContent = 'SN ' + op.sn + ' • Periode ' + (state.data.selectedMonth === 'ALL' ? 'Semua' : state.data.selectedMonth);
+      document.getElementById('modalCardBody').innerHTML = buildOperatorCardHtml(op, 'modal');
+      document.getElementById('profileModal').classList.add('open');
+    }
+
+    function switchTab(tabName) {
+      if (state.role === 'operator' && tabName !== 'myprofile' && tabName !== 'klasemen') {
+        tabName = 'myprofile';
+      }
+      state.activeTab = tabName;
+      document.querySelectorAll('.nav-btn, #bottomNav button').forEach(function (btn) {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+      });
+      ['myprofile', 'klasemen', 'skuad', 'recap', 'input', 'master'].forEach(function (name) {
+        document.getElementById('tab-' + name).classList.toggle('hidden', name !== tabName);
+      });
+      const meta = TAB_META[tabName] || TAB_META.klasemen;
+      document.getElementById('pageTitle').textContent = meta.title;
+      document.getElementById('pageSub').textContent = meta.sub;
+    }
+
+    function enterApp(role, sn) {
+      state.role = role;
+      state.currentSn = sn || null;
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      applyRoleVisibility();
+      loadData('', function () {
+        if (role === 'operator') {
+          switchTab('myprofile');
+        } else {
+          switchTab('klasemen');
+        }
+      });
+    }
+
+    function logoutApp() {
+      state.role = null;
+      state.currentSn = null;
+      document.getElementById('profileModal').classList.remove('open');
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('loginScreen').classList.remove('hidden');
+      document.getElementById('loginMsg').className = 'status-msg';
+    }
+
+    let pendingUploadSn = null;
+    let pendingUploadCtx = 'modal';
+
+    document.addEventListener('DOMContentLoaded', function () {
+      document.getElementById('prlDate').value = todayIso();
+      document.getElementById('absDate').value = todayIso();
+
+      try {
+        const savedView = localStorage.getItem('ckdba_view_mode');
+        if (savedView === 'mobile' || savedView === 'pc') setViewMode(savedView);
+      } catch (e) {}
+
+      // Hidden file input for photo upload
+      const fileInput = document.createElement('input');
+      fileInput.type = 'file';
+      fileInput.accept = 'image/jpeg,image/png,image/webp';
+      fileInput.className = 'hidden';
+      fileInput.id = 'globalPhotoInput';
+      document.body.appendChild(fileInput);
+
+      fileInput.addEventListener('change', function (e) {
+        const file = e.target.files && e.target.files[0];
+        const sn = pendingUploadSn;
+        const statusEl = document.getElementById('photoStatus_' + pendingUploadCtx);
+        e.target.value = '';
+        if (!file || !sn) return;
+        if (statusEl) { statusEl.className = 'photo-status-msg'; statusEl.textContent = 'Mengompres...'; }
+        compressImageFile(file, 400, 0.82).then(function (imgData) {
+          if (!IS_LIVE_BACKEND) {
+            saveLocalPhoto(sn, imgData.dataUrl);
+            const op = state.data.operators.find(function (x) { return x.sn === sn; });
+            if (op) op.photoUrl = imgData.dataUrl;
+            renderKlasemen(); renderSkuadList(); renderMyProfile();
+            if (document.getElementById('profileModal').classList.contains('open')) openProfile(sn);
+            const el2 = document.getElementById('photoStatus_' + pendingUploadCtx);
+            if (el2) { el2.className = 'photo-status-msg ok'; el2.textContent = 'Tersimpan (Simulasi)'; }
+            return;
+          }
+          if (statusEl) statusEl.textContent = 'Mengunggah...';
+          callServer(
+            'uploadOperatorPhoto',
+            { sn: sn, fileName: imgData.fileName, mimeType: imgData.mimeType, base64Data: imgData.dataUrl },
+            function (res) {
+              const op = state.data.operators.find(function (x) { return x.sn === sn; });
+              if (op) op.photoUrl = res.photoUrl;
+              renderKlasemen(); renderSkuadList(); renderMyProfile();
+              if (document.getElementById('profileModal').classList.contains('open')) openProfile(sn);
+              const el2 = document.getElementById('photoStatus_' + pendingUploadCtx);
+              if (el2) { el2.className = 'photo-status-msg ok'; el2.textContent = 'Foto tersimpan'; }
+            },
+            function (err) {
+              if (statusEl) { statusEl.className = 'photo-status-msg err'; statusEl.textContent = 'Gagal: ' + (err && err.message ? err.message : String(err)); }
+            }
+          );
+        }).catch(function (err) {
+          if (statusEl) { statusEl.className = 'photo-status-msg err'; statusEl.textContent = err && err.message ? err.message : String(err); }
+        });
+      });
+
+      // View mode toggle buttons (PC / Mobile)
+      document.body.addEventListener('click', function (e) {
+        const vt = e.target.closest('[data-set-view]');
+        if (vt) { setViewMode(vt.dataset.setView); return; }
+
+        const tabBtn = e.target.closest('[data-tab]');
+        if (tabBtn) { switchTab(tabBtn.dataset.tab); return; }
+
+        const subBtn = e.target.closest('[data-subtab]');
+        if (subBtn) {
+          const s = subBtn.dataset.subtab;
+          document.querySelectorAll('.sub-tab-btn').forEach(function (b) { b.classList.toggle('active', b.dataset.subtab === s); });
+          ['operators', 'positions'].forEach(function (n) { document.getElementById('subtab-' + n).classList.toggle('hidden', n !== s); });
+          return;
+        }
+
+        const passBtn = e.target.closest('.toggle-pass-btn');
+        if (passBtn) {
+          const sn = passBtn.dataset.sn;
+          const ctx = passBtn.dataset.ctx;
+          state.revealedPasswords[sn] = !state.revealedPasswords[sn];
+          if (ctx === 'inline') renderMyProfile();
+          else openProfile(sn);
+          return;
+        }
+
+        const photoTrig = e.target.closest('.photo-trigger');
+        if (photoTrig) {
+          pendingUploadSn = photoTrig.dataset.sn;
+          pendingUploadCtx = photoTrig.closest('#myProfileMount') ? 'inline' : 'modal';
+          fileInput.click();
+          return;
+        }
+
+        const delCat = e.target.closest('.del-cat-btn');
+        if (delCat) {
+          const id = delCat.dataset.id;
+          const nm = delCat.dataset.name;
+          if (!IS_LIVE_BACKEND) {
+            const idx = mockCategories.findIndex(function (c) { return c.id === id; });
+            if (idx !== -1) mockCategories.splice(idx, 1);
+            loadData(document.getElementById('monthFilter').value);
+            return;
+          }
+          delCat.disabled = true;
+          callServer(
+            'deleteCategoryOption',
+            { id: id },
+            function () { loadData(document.getElementById('monthFilter').value); },
+            function (err) {
+              delCat.disabled = false;
+              alert('Gagal hapus ' + nm + ': ' + (err && err.message ? err.message : String(err)));
+            }
+          );
+          return;
+        }
+
+        const snBtn = e.target.closest('[data-sn]');
+        if (snBtn) { openProfile(snBtn.dataset.sn); return; }
+      });
+
+      // Login tabs
+      document.querySelectorAll('.role-tab').forEach(function (t) {
+        t.addEventListener('click', function () {
+          const r = t.dataset.loginRole;
+          document.querySelectorAll('.role-tab').forEach(function (x) { x.classList.toggle('active', x === t); });
+          document.getElementById('operatorLoginForm').classList.toggle('hidden', r !== 'operator');
+          document.getElementById('adminLoginForm').classList.toggle('hidden', r !== 'admin');
+          document.getElementById('loginMsg').className = 'status-msg';
+        });
+      });
+
+      document.getElementById('toggleLoginPassBtn').addEventListener('click', function () {
+        const inp = document.getElementById('loginPassInput');
+        const btn = document.getElementById('toggleLoginPassBtn');
+        const show = inp.type === 'password';
+        inp.type = show ? 'text' : 'password';
+        btn.textContent = show ? 'Tutup' : 'Lihat';
+      });
+
+      document.getElementById('operatorLoginForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const sn = document.getElementById('loginSnInput').value.trim();
+        const pass = document.getElementById('loginPassInput').value.trim();
+        const msg = document.getElementById('loginMsg');
+        const btn = document.getElementById('opLoginBtn');
+        msg.className = 'status-msg';
+        if (!sn || !pass) {
+          msg.className = 'status-msg err';
+          msg.textContent = 'SN dan Password OCS wajib diisi.';
+          return;
+        }
+        if (!IS_LIVE_BACKEND) {
+          const emp = MOCK_EMPLOYEES.find(function (x) { return x.sn === sn; });
+          if (!emp) {
+            msg.className = 'status-msg err';
+            msg.textContent = 'SN tidak ditemukan (contoh simulasi: 11007810).';
+            return;
+          }
+          if (pass !== String(emp.profile['PASS OCS P2H'] || '').trim()) {
+            msg.className = 'status-msg err';
+            msg.textContent = 'Password OCS salah (simulasi 11007810: SIM-1234).';
+            return;
+          }
+          document.getElementById('loginPassInput').value = '';
+          enterApp('operator', sn);
+          return;
+        }
+        btn.disabled = true;
+        msg.className = 'status-msg';
+        msg.textContent = 'Memeriksa akun...';
+        callServer(
+          'verifyOperatorLogin',
+          { sn: sn, password: pass },
+          function (res) {
+            btn.disabled = false;
+            if (res && res.ok) {
+              document.getElementById('loginPassInput').value = '';
+              enterApp('operator', res.sn);
+            } else {
+              msg.className = 'status-msg err';
+              msg.textContent = (res && res.message) ? res.message : 'SN atau Password OCS salah.';
+            }
+          },
+          function (err) {
+            btn.disabled = false;
+            msg.className = 'status-msg err';
+            msg.textContent = 'Gagal login: ' + (err && err.message ? err.message : String(err));
+          }
+        );
+      });
+
+      document.getElementById('adminLoginForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const pin = document.getElementById('loginPinInput').value.trim();
+        const msg = document.getElementById('loginMsg');
+        if (!IS_LIVE_BACKEND) {
+          if (pin === '1234') { enterApp('admin', null); }
+          else { msg.className = 'status-msg err'; msg.textContent = 'PIN salah. Di mode simulasi gunakan 1234.'; }
+          return;
+        }
+        callServer(
+          'verifyAdminPin',
+          { pin: pin },
+          function (res) {
+            if (res && res.ok) enterApp('admin', null);
+            else { msg.className = 'status-msg err'; msg.textContent = 'PIN Admin / Pengawas salah.'; }
+          },
+          function (err) {
+            msg.className = 'status-msg err'; msg.textContent = 'Gagal verifikasi: ' + (err && err.message ? err.message : String(err));
+          }
+        );
+      });
+
+      document.getElementById('logoutBtn').addEventListener('click', logoutApp);
+      document.getElementById('mobileLogoutBtn').addEventListener('click', logoutApp);
+      document.getElementById('quickInputTopBtn').addEventListener('click', function () { switchTab('input'); });
+      document.getElementById('refreshBtn').addEventListener('click', function () { loadData(document.getElementById('monthFilter').value); });
+      document.getElementById('monthFilter').addEventListener('change', function (e) { loadData(e.target.value); });
+
+      ['kSearch', 'kPosFilter', 'kZoneFilter'].forEach(function (id) {
+        document.getElementById(id).addEventListener('input', renderKlasemen);
+        document.getElementById(id).addEventListener('change', renderKlasemen);
+      });
+      ['searchInput', 'positionFilter', 'statusFilter'].forEach(function (id) {
+        document.getElementById(id).addEventListener('input', renderSkuadList);
+        document.getElementById(id).addEventListener('change', renderSkuadList);
+      });
+
+      document.querySelectorAll('thead th[data-sort]').forEach(function (th) {
+        th.addEventListener('click', function () {
+          const key = th.dataset.sort;
+          if (state.sortKey === key) state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+          else { state.sortKey = key; state.sortDir = (key === 'score' || key === 'perilakuScore' || key === 'absensiScore') ? 'desc' : 'asc'; }
+          renderSkuadList();
+        });
+      });
+
+      document.getElementById('closeModalBtn').addEventListener('click', function () { document.getElementById('profileModal').classList.remove('open'); });
+      document.getElementById('profileModal').addEventListener('click', function (e) { if (e.target.id === 'profileModal') document.getElementById('profileModal').classList.remove('open'); });
+      document.getElementById('quickAddBtn').addEventListener('click', function () {
+        const sn = state.activeOperatorSn;
+        document.getElementById('profileModal').classList.remove('open');
+        switchTab('input');
+        if (sn) { document.getElementById('prlOperator').value = sn; document.getElementById('absOperator').value = sn; }
+      });
+
+      function submitEntryForm(group, opId, catId, shiftId, dateId, noteId, btnId, msgId) {
+        const btn = document.getElementById(btnId);
+        const msg = document.getElementById(msgId);
+        const payload = {
+          group: group,
+          operatorId: document.getElementById(opId).value,
+          category: document.getElementById(catId).value,
+          shift: document.getElementById(shiftId).value,
+          date: document.getElementById(dateId).value,
+          note: document.getElementById(noteId).value,
+        };
+        if (!IS_LIVE_BACKEND) {
+          const id = 'HIS-' + (1001 + mockHistory.length);
+          mockHistory.push({ id: id, operatorId: payload.operatorId, group: group, category: payload.category, shift: payload.shift, date: payload.date, note: payload.note });
+          msg.className = 'status-msg ok'; msg.textContent = '[Simulasi] Tersimpan (' + id + ').';
+          document.getElementById(noteId).value = '';
+          loadData(document.getElementById('monthFilter').value);
+          return;
+        }
+        btn.disabled = true;
+        callServer(
+          'addHistoryRecord',
+          payload,
+          function (res) {
+            btn.disabled = false; msg.className = 'status-msg ok'; msg.textContent = 'Tersimpan ke History_MTD (' + res.id + ').';
+            document.getElementById(noteId).value = '';
+            loadData(document.getElementById('monthFilter').value);
+          },
+          function (err) {
+            btn.disabled = false; msg.className = 'status-msg err'; msg.textContent = 'Gagal: ' + (err && err.message ? err.message : String(err));
+          }
+        );
+      }
+
+      document.getElementById('perilakuForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        submitEntryForm('PERILAKU', 'prlOperator', 'prlCategory', 'prlShift', 'prlDate', 'prlNote', 'prlSubmitBtn', 'prlStatusMsg');
+      });
+
+      document.getElementById('absensiForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        submitEntryForm('ABSENSI', 'absOperator', 'absCategory', 'absShift', 'absDate', 'absNote', 'absSubmitBtn', 'absStatusMsg');
+      });
+
+      document.getElementById('catGroup').addEventListener('change', function (e) {
+        document.getElementById('catDeduction').value = e.target.value === 'ABSENSI' ? '2.5' : '4';
+      });
+
+      document.getElementById('addCategoryForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const btn = document.getElementById('catSubmitBtn');
+        const msg = document.getElementById('catStatusMsg');
+        const payload = {
+          group: document.getElementById('catGroup').value,
+          name: document.getElementById('catName').value.trim(),
+          deduction: document.getElementById('catDeduction').value,
+        };
+        if (!payload.name) return;
+        if (!IS_LIVE_BACKEND) {
+          const id = (payload.group === 'ABSENSI' ? 'ABS-' : 'PRL-') + (mockCategories.length + 1);
+          mockCategories.push({ id: id, group: payload.group, name: payload.name, deduction: Math.max(0, round1(payload.deduction)) });
+          msg.className = 'status-msg ok'; msg.textContent = '[Simulasi] Opsi "' + payload.name + '" ditambahkan.';
+          document.getElementById('catName').value = '';
+          loadData(document.getElementById('monthFilter').value);
+          return;
+        }
+        btn.disabled = true;
+        callServer(
+          'addCategoryOption',
+          payload,
+          function (res) {
+            btn.disabled = false; msg.className = 'status-msg ok'; msg.textContent = 'Opsi "' + res.name + '" tersimpan ke Kategori_Perilaku.';
+            document.getElementById('catName').value = ''; loadData(document.getElementById('monthFilter').value);
+          },
+          function (err) {
+            btn.disabled = false; msg.className = 'status-msg err'; msg.textContent = 'Gagal: ' + (err && err.message ? err.message : String(err));
+          }
+        );
+      });
+    });
+  </script>
+</body>
+</html>
