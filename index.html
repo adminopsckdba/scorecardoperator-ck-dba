@@ -1082,8 +1082,8 @@
 
       <form id="adminLoginForm" class="hidden">
         <div class="field">
-          <label for="loginPinInput">PIN Admin / Pengawas</label>
-          <input type="password" id="loginPinInput" placeholder="Default: 1234" required>
+          <label for="loginPinInput">Password Admin / Pengawas</label>
+          <input type="password" id="loginPinInput" placeholder="Masukkan password Admin atau Pengawas" required>
         </div>
         <div style="font-size:11px;color:var(--text-muted);margin-top:6px;">
           Akses penuh ke seluruh profil operator, statistik, input kejadian/absensi, dan kelola opsi perilaku.
@@ -1134,7 +1134,7 @@
         <button type="button" class="nav-btn admin-only hidden" data-tab="recap">
           <span>Statistik MTD</span>
         </button>
-        <button type="button" class="nav-btn admin-only hidden" data-tab="input">
+        <button type="button" class="nav-btn admin-only pengawas-allow hidden" data-tab="input">
           <span>Input Kejadian</span>
         </button>
         <button type="button" class="nav-btn admin-only hidden" data-tab="master">
@@ -1495,7 +1495,7 @@
         <button type="button" class="op-only hidden" data-tab="klasemen">Peringkat</button>
         <button type="button" class="admin-only hidden" data-tab="klasemen">Klasemen</button>
         <button type="button" class="admin-only hidden" data-tab="skuad">Skuad</button>
-        <button type="button" class="admin-only hidden" data-tab="input">Input</button>
+        <button type="button" class="admin-only pengawas-allow hidden" data-tab="input">Input</button>
         <button type="button" class="admin-only hidden" data-tab="master">Kategori</button>
       </nav>
     </div>
@@ -2113,9 +2113,15 @@
 
     function applyRoleVisibility() {
       const isAdmin = state.role === 'admin';
+      const isPengawas = state.role === 'pengawas';
+      const isOperator = state.role === 'operator';
       document.querySelectorAll('.admin-only').forEach(function (el) { el.classList.toggle('hidden', !isAdmin); });
-      document.querySelectorAll('.op-only').forEach(function (el) { el.classList.toggle('hidden', isAdmin); });
-      document.getElementById('sidebarRoleLabel').textContent = isAdmin ? 'Admin / Pengawas' : ('Operator • ' + (state.currentSn || '-'));
+      document.querySelectorAll('.op-only').forEach(function (el) { el.classList.toggle('hidden', !isOperator); });
+      document.querySelectorAll('.pengawas-allow').forEach(function (el) { el.classList.toggle('hidden', !(isAdmin || isPengawas)); });
+      const labelEl = document.getElementById('sidebarRoleLabel');
+      if (isAdmin) labelEl.textContent = 'Admin • Akses Penuh';
+      else if (isPengawas) labelEl.textContent = 'Pengawas • Input Saja';
+      else labelEl.textContent = 'Operator • ' + (state.currentSn || '-');
     }
 
     function loadData(month, afterLoad) {
@@ -2476,6 +2482,7 @@
     }
 
     function openProfile(sn) {
+      if (state.role === 'pengawas') return;
       if (state.role === 'operator' && sn !== state.currentSn) return;
       const op = state.data.operators.find(function (x) { return x.sn === sn; });
       if (!op) return;
@@ -2486,7 +2493,9 @@
     }
 
     function switchTab(tabName) {
-      if (state.role === 'operator' && tabName !== 'myprofile' && tabName !== 'klasemen') {
+      if (state.role === 'pengawas') {
+        tabName = 'input';
+      } else if (state.role === 'operator' && tabName !== 'myprofile' && tabName !== 'klasemen') {
         tabName = 'myprofile';
       }
       state.activeTab = tabName;
@@ -2510,6 +2519,8 @@
       loadData('', function () {
         if (role === 'operator') {
           switchTab('myprofile');
+        } else if (role === 'pengawas') {
+          switchTab('input');
         } else {
           switchTab('klasemen');
         }
@@ -2870,19 +2881,33 @@
         const pin = document.getElementById('loginPinInput').value.trim();
         const msg = document.getElementById('loginMsg');
         if (!IS_LIVE_BACKEND) {
-          if (pin === '1234') { enterApp('admin', null); }
-          else { msg.className = 'status-msg err'; msg.textContent = 'PIN salah. Di mode simulasi gunakan 1234.'; }
+          if (pin === '11121314') {
+            document.getElementById('loginPinInput').value = '';
+            enterApp('admin', null);
+          } else if (pin === 'ckjuara123') {
+            document.getElementById('loginPinInput').value = '';
+            enterApp('pengawas', null);
+          } else {
+            msg.className = 'status-msg err';
+            msg.textContent = 'Password salah. Gunakan password Admin atau Pengawas.';
+          }
           return;
         }
         callServer(
           'verifyAdminPin',
           { pin: pin },
           function (res) {
-            if (res && res.ok) enterApp('admin', null);
-            else { msg.className = 'status-msg err'; msg.textContent = 'PIN Admin / Pengawas salah.'; }
+            if (res && res.ok) {
+              document.getElementById('loginPinInput').value = '';
+              enterApp(res.role || 'admin', null);
+            } else {
+              msg.className = 'status-msg err';
+              msg.textContent = (res && res.message) ? res.message : 'Password Admin / Pengawas salah.';
+            }
           },
           function (err) {
-            msg.className = 'status-msg err'; msg.textContent = 'Gagal verifikasi: ' + (err && err.message ? err.message : String(err));
+            msg.className = 'status-msg err';
+            msg.textContent = 'Gagal verifikasi: ' + (err && err.message ? err.message : String(err));
           }
         );
       });
