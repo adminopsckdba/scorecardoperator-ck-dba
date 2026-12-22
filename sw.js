@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ckdba-scorecard-v2';
+const CACHE_NAME = 'ckdba-scorecard-v3';
 const APP_SHELL = [
   './',
   './index.html',
