@@ -4,6 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Scorecard &amp; Klasemen Operator — CK-DBA</title>
+  <meta name="theme-color" content="#0d1117">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="CK-DBA">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
   <style>
     :root {
       --bg: #0d1117;
@@ -94,6 +102,36 @@
       font-size: 12px;
       letter-spacing: 0.05em;
       flex-shrink: 0;
+    }
+
+    .company-logo-box {
+      height: 38px;
+      padding: 4px 9px;
+      border-radius: 7px;
+      background: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .company-logo-box img {
+      height: 26px;
+      width: auto;
+      max-width: 112px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .login-brand .company-logo-box {
+      height: 44px;
+      padding: 5px 12px;
+    }
+
+    .login-brand .company-logo-box img {
+      height: 30px;
+      max-width: 136px;
     }
 
     .role-tabs {
@@ -897,7 +935,7 @@
   <div class="login-screen" id="loginScreen">
     <div class="login-card">
       <div class="login-brand">
-        <div class="club-crest">DBA</div>
+        <div class="company-logo-box"><img src="https://www.ciptakridatama.co.id/file/site/logo-color.png" alt="Logo Cipta Kridatama" loading="eager" onerror="const p=this.parentElement;if(p){p.className='club-crest';p.textContent='DBA';}"></div>
         <div>
           <div style="font-size:16px;font-weight:900;">Scorecard Operator CK-DBA</div>
           <div style="font-size:11.5px;color:var(--text-muted);">Perilaku &bull; Absensi &bull; Klasemen Liga</div>
@@ -954,7 +992,7 @@
   <div class="app-shell hidden" id="appShell">
     <aside class="sidebar">
       <div class="club-brand">
-        <div class="club-crest">DBA</div>
+        <div class="company-logo-box"><img src="https://www.ciptakridatama.co.id/file/site/logo-color.png" alt="Logo Cipta Kridatama" loading="eager" onerror="const p=this.parentElement;if(p){p.className='club-crest';p.textContent='DBA';}"></div>
         <div>
           <div class="club-title">CK-DBA OPS</div>
           <div class="club-sub" id="sidebarRoleLabel">Admin / Pengawas</div>
@@ -1373,6 +1411,13 @@
     const IS_GAS = (typeof google !== 'undefined' && google && google.script && google.script.run);
     const HAS_REMOTE_API = /^https:\/\/script\.google\.com\//.test(String(GAS_API_URL || '').trim());
     const IS_LIVE_BACKEND = IS_GAS || HAS_REMOTE_API;
+
+    // Registrasi Service Worker PWA (hanya di GitHub Pages / HTTPS, bukan di Apps Script)
+    if (!IS_GAS && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
 
     function callServer(action, args, onSuccess, onFailure) {
       const okFn = typeof onSuccess === 'function' ? onSuccess : function () {};
