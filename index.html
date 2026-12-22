@@ -1052,7 +1052,7 @@
       <div class="login-brand">
         <div class="company-logo-box"><img src="https://www.ciptakridatama.co.id/file/site/logo-color.png" alt="Logo Cipta Kridatama" loading="eager" onerror="const p=this.parentElement;if(p){p.className='club-crest';p.textContent='DBA';}"></div>
         <div>
-          <div style="font-size:16px;font-weight:900;">Scorecard Operator CK-DBA</div>
+          <div style="font-size:16px;font-weight:900;">Manpower Manager CK DBA</div>
           <div style="font-size:11.5px;color:var(--text-muted);">Perilaku &bull; Absensi &bull; Klasemen Liga</div>
         </div>
       </div>
@@ -1109,7 +1109,7 @@
       <div class="club-brand">
         <div class="company-logo-box"><img src="https://www.ciptakridatama.co.id/file/site/logo-color.png" alt="Logo Cipta Kridatama" loading="eager" onerror="const p=this.parentElement;if(p){p.className='club-crest';p.textContent='DBA';}"></div>
         <div>
-          <div class="club-title">CK-DBA OPS</div>
+          <div class="club-title">Manpower Manager CK DBA</div>
           <div class="club-sub" id="sidebarRoleLabel">Admin / Pengawas</div>
         </div>
       </div>
@@ -1371,8 +1371,10 @@
                 <form id="perilakuForm">
                   <div class="form-grid">
                     <div class="field full">
-                      <label for="prlOperator">Operator (SN &mdash; Nama)</label>
+                      <label for="prlOperatorSearch">Cari &amp; Pilih Operator (SN &mdash; Nama)</label>
+                      <input type="search" id="prlOperatorSearch" placeholder="Ketik SN atau nama operator untuk memfilter..." autocomplete="off" style="margin-bottom:6px;">
                       <select id="prlOperator" required></select>
+                      <div id="prlOperatorCount" style="font-size:11px;color:var(--text-muted);margin-top:3px;"></div>
                     </div>
                     <div class="field full">
                       <label for="prlCategory">Jenis Perilaku</label>
@@ -1406,8 +1408,10 @@
                 <form id="absensiForm">
                   <div class="form-grid">
                     <div class="field full">
-                      <label for="absOperator">Operator (SN &mdash; Nama)</label>
+                      <label for="absOperatorSearch">Cari &amp; Pilih Operator (SN &mdash; Nama)</label>
+                      <input type="search" id="absOperatorSearch" placeholder="Ketik SN atau nama operator untuk memfilter..." autocomplete="off" style="margin-bottom:6px;">
                       <select id="absOperator" required></select>
+                      <div id="absOperatorCount" style="font-size:11px;color:var(--text-muted);margin-top:3px;"></div>
                     </div>
                     <div class="field full">
                       <label for="absCategory">Jenis Absensi</label>
@@ -2254,15 +2258,36 @@
       if (!el.value && el.options.length > 0) el.selectedIndex = 0;
     }
 
-    function populateOperatorSelect(id, operators) {
+    function populateOperatorSelect(id, operators, queryOverride) {
       const el = document.getElementById(id);
       if (!el) return;
+      const searchEl = document.getElementById(id + 'Search');
+      const countEl = document.getElementById(id + 'Count');
+      const rawQuery = queryOverride !== undefined ? queryOverride : (searchEl ? searchEl.value : '');
+      const q = String(rawQuery || '').trim().toLowerCase();
       const prev = el.value;
-      const sorted = operators.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
-      el.innerHTML = sorted.map(function (op) {
-        return '<option value="' + escapeHtml(op.sn) + '">' + escapeHtml(op.sn + ' — ' + op.name) + '</option>';
-      }).join('');
-      if (prev) el.value = prev;
+      const sorted = (operators || []).slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
+      const filtered = q
+        ? sorted.filter(function (op) {
+            return String(op.sn || '').toLowerCase().indexOf(q) !== -1 ||
+                   String(op.name || '').toLowerCase().indexOf(q) !== -1;
+          })
+        : sorted;
+      if (!filtered.length) {
+        el.innerHTML = '<option value="">-- Tidak ada operator cocok --</option>';
+      } else {
+        el.innerHTML = filtered.map(function (op) {
+          return '<option value="' + escapeHtml(op.sn) + '">' + escapeHtml(op.sn + ' — ' + op.name) + '</option>';
+        }).join('');
+        if (prev && filtered.some(function (op) { return op.sn === prev; })) {
+          el.value = prev;
+        }
+      }
+      if (countEl) {
+        countEl.textContent = q
+          ? ('Menampilkan ' + filtered.length + ' dari ' + sorted.length + ' operator')
+          : ('Total ' + sorted.length + ' operator aktif');
+      }
     }
 
     function renderMyProfile() {
@@ -2918,6 +2943,17 @@
       document.getElementById('refreshBtn').addEventListener('click', function () { loadData(document.getElementById('monthFilter').value); });
       document.getElementById('monthFilter').addEventListener('change', function (e) { loadData(e.target.value); });
 
+      ['prlOperator', 'absOperator'].forEach(function (selId) {
+        const inp = document.getElementById(selId + 'Search');
+        if (inp) {
+          inp.addEventListener('input', function () {
+            if (state.data && state.data.operators) {
+              populateOperatorSelect(selId, state.data.operators, inp.value);
+            }
+          });
+        }
+      });
+
       ['kSearch', 'kPosFilter', 'kZoneFilter'].forEach(function (id) {
         document.getElementById(id).addEventListener('input', renderKlasemen);
         document.getElementById(id).addEventListener('change', renderKlasemen);
@@ -2942,7 +2978,16 @@
         const sn = state.activeOperatorSn;
         document.getElementById('profileModal').classList.remove('open');
         switchTab('input');
-        if (sn) { document.getElementById('prlOperator').value = sn; document.getElementById('absOperator').value = sn; }
+        if (sn) {
+          document.getElementById('prlOperatorSearch').value = '';
+          document.getElementById('absOperatorSearch').value = '';
+          if (state.data && state.data.operators) {
+            populateOperatorSelect('prlOperator', state.data.operators, '');
+            populateOperatorSelect('absOperator', state.data.operators, '');
+          }
+          document.getElementById('prlOperator').value = sn;
+          document.getElementById('absOperator').value = sn;
+        }
       });
 
       function submitEntryForm(group, opId, catId, shiftId, dateId, noteId, btnId, msgId) {
